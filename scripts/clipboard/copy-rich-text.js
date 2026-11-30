@@ -13,6 +13,9 @@ function stripKeepWithNextStyles(styleValue) {
 
 function buildRichTextClipboardHtml(previewArea) {
     const clone = previewArea.cloneNode(true);
+    clone.querySelectorAll(".smartart-figure > .smartart-source").forEach(source => {
+        source.parentElement.replaceWith(...source.childNodes);
+    });
 
     Array.from(clone.querySelectorAll("h1, h2, h3, h4, h5, h6")).forEach(heading => {
         const withoutKeepWithNext = stripKeepWithNextStyles(heading.getAttribute("style"));

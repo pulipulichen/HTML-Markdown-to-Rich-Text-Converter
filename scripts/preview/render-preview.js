@@ -47,7 +47,15 @@ function updatePreview(
     let rawValue = markdownInput.value;
     rawValue = filterMarkdown(rawValue);
 
-    previewArea.innerHTML = marked.parse(rawValue);
+    const parser = typeof previewMarkdownParser === "undefined" ? marked : previewMarkdownParser;
+    previewArea.innerHTML = parser.parse(rawValue);
+    previewArea.querySelectorAll("figure[data-smartart]").forEach(figure => {
+        const source = figure.querySelector(":scope > .smartart-source");
+        const title = figure.previousElementSibling;
+        if (source && title?.matches("h1") && parser !== marked && parseSmartArtOptions(figure.dataset.smartart).layout) {
+            source.prepend(title);
+        }
+    });
     convertTableCellBrBulletsToLists(previewArea);
     trimTrailingEmptyTableEdges(previewArea);
     mergeTrailingEmptyTableCells(previewArea);

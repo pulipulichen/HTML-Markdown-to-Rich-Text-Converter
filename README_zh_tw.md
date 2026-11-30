@@ -12,11 +12,32 @@
 - 即時解析 Markdown 並顯示 HTML 預覽
 - 富文本貼上轉 Markdown（支援取代 / 附加 / 前置模式）
 - 一鍵複製預覽區為富文本到剪貼簿
+- SmartArt 即時圖片預覽及可編輯的 PPTX 匯出
 - Gmail 列印頁格式：把 Gmail 列印頁轉成便於保存的 Markdown（移除 Gmail 頁首與簽名檔，並把信件表格攤平成一般內容）
 - 支援英文與繁體中文介面切換
 - 記住編輯內容、貼上模式、標題層級（localStorage）
 - 可調整最頂層標題層級（h1-h6）
 - 支援 PWA（manifest + service worker）
+
+## 匯出 SmartArt 到 Google 簡報
+
+把下面的 Markdown 貼到左側輸入區，右側會顯示圖形。
+
+```markdown
+# 迎戰AI時代
+
+::: layout 目錄
+::: smartart {"color": "blue"}
+
+1. 知識獲取篇
+2. 文獻探索篇
+3. 語意分析篇
+4. 學術倫理篇
+```
+
+點右側的「下載 SmartArt PPTX」，把檔案上傳到 Google Drive，再用 Google 簡報開啟。每個 SmartArt 區塊各占一張投影片。選取整組圖形即可複製到其他簡報，取消群組後可以個別編輯色塊和文字。
+
+`::: layout 目錄` 會把緊鄰區塊前的 H1 放進圖形，並預設標亮第一項。可用 `"highlight": 2` 標亮第二項，或以 `"highlight": 0` 關閉標亮。有多個區塊時，可以用單獨一行 `:::` 結束每個區塊。
 
 ## 技術堆疊
 

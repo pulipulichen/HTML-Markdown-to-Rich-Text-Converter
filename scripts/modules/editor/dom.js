@@ -2,6 +2,7 @@ export function getEditorElements() {
     const markdownInput = document.getElementById("markdown-input");
     const previewArea = document.getElementById("preview-area");
     const copyBtn = document.getElementById("copy-btn");
+    const downloadSmartArtBtn = document.getElementById("download-smartart-btn");
     const pasteRichBtn = document.getElementById("paste-rich-btn");
     const clearBtn = document.getElementById("clear-btn");
     const removeEmptyLinesBtn = document.getElementById("remove-empty-lines-btn");
@@ -54,6 +55,7 @@ export function getEditorElements() {
         markdownInput,
         previewArea,
         copyBtn,
+        downloadSmartArtBtn,
         pasteRichBtn,
         clearBtn,
         removeEmptyLinesBtn,

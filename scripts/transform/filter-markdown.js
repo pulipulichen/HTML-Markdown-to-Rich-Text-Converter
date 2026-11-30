@@ -1,13 +1,13 @@
 function filterMarkdown(markdown) {
-
-    if (markdown.startsWith("```markdown") && markdown.endsWith("```")) {
-        markdown = markdown.slice(11, -3).trim();
-    }
-
-    if (markdown.indexOf("```markdown") > -1) {
-        const needleStart = markdown.indexOf("```markdown") + 11;
-        const needleEnd = markdown.lastIndexOf("```");
-        markdown = markdown.slice(needleStart, needleEnd);
+    const trimmed = markdown.trim();
+    const opening = trimmed.match(/^(`{3,}|~{3,})[ \t]*markdown[ \t]*\r?\n/i);
+    if (opening) {
+        const fence = opening[1];
+        const closing = new RegExp(`\\n {0,3}${fence[0]}{${fence.length},}$`);
+        const tokens = marked.lexer(trimmed);
+        if (tokens.length === 1 && closing.test(trimmed)) {
+            markdown = tokens[0].text.trim();
+        }
     }
 
     // @TODO 如果有一行只有多個 = 符號，則把該行刪除

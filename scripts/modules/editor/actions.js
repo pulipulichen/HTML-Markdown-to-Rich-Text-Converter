@@ -29,6 +29,7 @@ import {
     normalizeSlideTableHeight
 } from "./settings.js";
 import { applyGmailPrintableSourceConversion, pasteRichTextAsMarkdown } from "./paste.js";
+import { downloadSmartArtPptx } from "../../export/smartart-pptx.js";
 import {
     getPasteCleanOptions,
     savePasteCleanOptions,
@@ -36,11 +37,12 @@ import {
     setAllPasteCleanCheckboxes
 } from "./paste-clean-settings.js";
 
-export function bindEditorActions({ elements, t, updateEditorPreview, showEditorToast }) {
+export function bindEditorActions({ elements, t, updateEditorPreview, getSmartArtFigures, showEditorToast }) {
     const {
         markdownInput,
         previewArea,
         copyBtn,
+        downloadSmartArtBtn,
         pasteRichBtn,
         clearBtn,
         removeEmptyLinesBtn,
@@ -216,6 +218,22 @@ export function bindEditorActions({ elements, t, updateEditorPreview, showEditor
             showEditorToast(t("toast.richCopiedSuccess"));
         } else {
             showEditorToast(t("toast.copyFailed"));
+        }
+    });
+
+    downloadSmartArtBtn?.addEventListener("click", async () => {
+        const figures = getSmartArtFigures();
+        if (figures.length === 0) {
+            return;
+        }
+        downloadSmartArtBtn.disabled = true;
+        try {
+            await downloadSmartArtPptx(figures);
+        } catch (error) {
+            console.error("SmartArt export failed:", error);
+            showEditorToast(t("toast.smartArtDownloadFailed"));
+        } finally {
+            downloadSmartArtBtn.disabled = false;
         }
     });
 

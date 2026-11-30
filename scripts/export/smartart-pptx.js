@@ -1,0 +1,114 @@
+const PPTX_MIME_TYPE = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+const PPTX_LIBRARY_URL = "https://cdn.jsdelivr.net/npm/pptxgenjs@4.0.1/dist/pptxgen.bundle.js";
+const PPTX_LIBRARY_INTEGRITY = "sha384-qb0Xhi7LLYpvW1HCK6oMrmDLSY9sy7vwm6ZlV6KjtrlL9yg30+YN4neTwnmX+Kp8";
+const PRESENTATION_NS = "http://schemas.openxmlformats.org/presentationml/2006/main";
+const DRAWING_NS = "http://schemas.openxmlformats.org/drawingml/2006/main";
+const EMU_PER_INCH = 914400;
+const PAGE_WIDTH = 40 / 3;
+const PAGE_HEIGHT = 7.5;
+let pptxLibraryLoad;
+
+function loadPptxLibrary() {
+    pptxLibraryLoad ??= new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = PPTX_LIBRARY_URL;
+        script.integrity = PPTX_LIBRARY_INTEGRITY;
+        script.crossOrigin = "anonymous";
+        script.addEventListener("load", resolve, { once: true });
+        script.addEventListener("error", () => {
+            script.remove();
+            reject(new Error("Could not load PptxGenJS"));
+        }, { once: true });
+        document.head.append(script);
+    }).catch(error => {
+        pptxLibraryLoad = undefined;
+        throw error;
+    });
+    return pptxLibraryLoad;
+}
+
+function addFigureSlide(presentation, figure) {
+    const slide = presentation.addSlide();
+    const scale = Math.min((PAGE_WIDTH - 1) / figure.width, (PAGE_HEIGHT - 0.8) / figure.height);
+    const width = figure.width * scale;
+    const height = figure.height * scale;
+    const x = (PAGE_WIDTH - width) / 2;
+    const y = (PAGE_HEIGHT - height) / 2;
+    const toPoints = value => value * scale * 72;
+
+    for (const shape of figure.shapes) {
+        const { lines, fill, stroke, shadow, insetLeft = 0, insetTop = 0 } = shape;
+        slide.addText(lines.join("\n"), {
+            x: x + shape.x * scale,
+            y: y + shape.y * scale,
+            w: shape.width * scale,
+            h: shape.height * scale,
+            shape: presentation.ShapeType.rect,
+            isTextBox: !fill,
+            fill: fill ? { color: fill } : undefined,
+            line: stroke ? { color: stroke, width: toPoints(2) } : undefined,
+            shadow: shadow ? { type: "outer", color: "0f172a", opacity: 0.32, blur: toPoints(3), angle: 90, offset: toPoints(2) } : undefined,
+            fontFace: figure.fontFace,
+            fontSize: toPoints(shape.fontSize),
+            bold: shape.bold ?? false,
+            color: shape.textColor,
+            // PptxGenJS 4.0.1 emits text-shape margins as left, right, bottom, top.
+            margin: [toPoints(insetLeft + 8), toPoints(8), 0, toPoints(insetTop)],
+            align: "center",
+            valign: "middle",
+            lineSpacing: toPoints(shape.fontSize * 1.25),
+            lang: "zh-TW",
+            wrap: true
+        });
+    }
+    return { x, y, width, height };
+}
+
+function groupSlideShapes(xml, bounds) {
+    const parser = new DOMParser();
+    const slide = parser.parseFromString(xml, "application/xml");
+    const tree = slide.getElementsByTagNameNS(PRESENTATION_NS, "spTree")[0];
+    const shapes = Array.from(tree.children).filter(child => child.localName === "sp");
+    const shapeIds = Array.from(tree.getElementsByTagNameNS(PRESENTATION_NS, "cNvPr"), node => Number(node.getAttribute("id")));
+    const groupId = Math.max(...shapeIds) + 1;
+    const [x, y, width, height] = [bounds.x, bounds.y, bounds.width, bounds.height]
+        .map(value => Math.round(value * EMU_PER_INCH));
+
+    // PptxGenJS emits native shapes. Wrap them in a native group so they can be copied together.
+    const group = parser.parseFromString(`
+        <p:grpSp xmlns:p="${PRESENTATION_NS}" xmlns:a="${DRAWING_NS}">
+            <p:nvGrpSpPr><p:cNvPr id="${groupId}" name="SmartArt"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>
+            <p:grpSpPr><a:xfrm>
+                <a:off x="${x}" y="${y}"/><a:ext cx="${width}" cy="${height}"/>
+                <a:chOff x="${x}" y="${y}"/><a:chExt cx="${width}" cy="${height}"/>
+            </a:xfrm></p:grpSpPr>
+        </p:grpSp>`, "application/xml").documentElement;
+    tree.append(group);
+    group.append(...shapes);
+    return new XMLSerializer().serializeToString(slide);
+}
+
+export async function downloadSmartArtPptx(figures) {
+    await loadPptxLibrary();
+    const presentation = new window.PptxGenJS();
+    presentation.layout = "LAYOUT_WIDE";
+    presentation.title = "Markdown SmartArt";
+    const bounds = figures.map(figure => addFigureSlide(presentation, figure));
+    const archive = await window.JSZip.loadAsync(await presentation.write({ outputType: "arraybuffer" }));
+
+    await Promise.all(bounds.map(async (figureBounds, index) => {
+        const path = `ppt/slides/slide${index + 1}.xml`;
+        const xml = await archive.file(path).async("string");
+        archive.file(path, groupSlideShapes(xml, figureBounds));
+    }));
+
+    const blob = await archive.generateAsync({ type: "blob", mimeType: PPTX_MIME_TYPE, compression: "DEFLATE" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "smartart.pptx";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

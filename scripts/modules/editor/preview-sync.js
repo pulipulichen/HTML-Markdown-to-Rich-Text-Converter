@@ -1,6 +1,9 @@
+import { renderSmartArtFigures } from "../../preview/render-smartart.js";
+
 export function createEditorSync({
     markdownInput,
     previewArea,
+    downloadSmartArtBtn,
     topHeadingLevelSelect,
     richTextFormatSelect,
     codeBlockToTableCheckbox,
@@ -17,6 +20,8 @@ export function createEditorSync({
     messageBox,
     t
 }) {
+    let smartArtFigures = [];
+
     function updateEditorPreview() {
         const richTextFormat = richTextFormatSelect.value;
         const isSlideFormat = richTextFormat === "slide-16-9";
@@ -42,6 +47,10 @@ export function createEditorSync({
                 tableHeight: slideTableHeightSelect?.value ?? "full"
             }
         );
+        smartArtFigures = renderSmartArtFigures(previewArea);
+        if (downloadSmartArtBtn) {
+            downloadSmartArtBtn.hidden = smartArtFigures.length === 0;
+        }
     }
 
     function showEditorToast(msg) {
@@ -54,6 +63,7 @@ export function createEditorSync({
 
     return {
         updateEditorPreview,
+        getSmartArtFigures: () => smartArtFigures,
         showEditorToast,
         refreshLocalizedRuntimeText
     };

@@ -125,8 +125,9 @@
 
         <!-- 預覽區 -->
         <div class="contents">
-            <div class="panel-header bg-gray-100 px-4 py-2 border border-gray-200 border-b-0 text-xs font-semibold text-gray-500 uppercase tracking-wider rounded-t-xl md:col-start-2 md:row-start-1" data-i18n="panels.previewRichText">
-                Live Preview (Rich Text)
+            <div class="panel-header bg-gray-100 px-4 py-2 border border-gray-200 border-b-0 text-xs font-semibold text-gray-500 uppercase tracking-wider rounded-t-xl md:col-start-2 md:row-start-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <span data-i18n="panels.previewRichText">Live Preview (Rich Text)</span>
+                <button id="download-smartart-btn" type="button" hidden class="rounded border border-blue-200 bg-white px-3 py-1 text-xs font-semibold normal-case tracking-normal text-blue-700 hover:bg-blue-50 disabled:opacity-50" data-i18n="controls.downloadSmartArt">Download SmartArt PPTX</button>
             </div>
             <div id="preview-area" class="min-h-0 flex-1 overflow-y-auto border border-gray-200 bg-white p-6 shadow-sm prose-sm max-w-none rounded-b-xl md:col-start-2 md:row-start-2">
                 <!-- 解析後的 HTML 會放在這裡 -->
@@ -368,6 +369,7 @@
     <script src="scripts/converters/html-to-markdown-converter.js"></script>
     <script src="scripts/converters/gmail-print-to-markdown.js"></script>
     <script src="scripts/clipboard/read-clipboard.js"></script>
+    <script src="scripts/preview/smartart-markdown.js"></script>
     <script src="scripts/preview/render-preview.js"></script>
     <script src="scripts/ui/show-toast.js"></script>
     <script src="scripts/clipboard/copy-rich-text.js"></script>

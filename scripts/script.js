@@ -60,11 +60,13 @@ const {
 
 const {
     updateEditorPreview,
+    getSmartArtFigures,
     showEditorToast,
     refreshLocalizedRuntimeText
 } = createEditorSync({
     markdownInput: elements.markdownInput,
     previewArea: elements.previewArea,
+    downloadSmartArtBtn: elements.downloadSmartArtBtn,
     topHeadingLevelSelect: elements.topHeadingLevelSelect,
     richTextFormatSelect: elements.richTextFormatSelect,
     codeBlockToTableCheckbox: elements.codeBlockToTableCheckbox,
@@ -126,6 +128,7 @@ bindEditorActions({
     elements,
     t,
     updateEditorPreview,
+    getSmartArtFigures,
     showEditorToast
 });
 

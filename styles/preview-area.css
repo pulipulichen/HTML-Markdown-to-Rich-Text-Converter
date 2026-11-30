@@ -89,3 +89,22 @@
 #preview-area tr:nth-child(2n) { background-color: #f6f8fa; }
 #preview-area a { color: #0366d6; text-decoration: none; }
 #preview-area a:hover { text-decoration: underline; }
+
+#preview-area .smartart-figure {
+    position: relative;
+    margin: 0 auto 1.25rem;
+}
+#preview-area .smartart-image {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+}
+#preview-area .smartart-figure > .smartart-source {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
