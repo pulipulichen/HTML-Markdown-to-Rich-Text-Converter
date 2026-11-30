@@ -17,7 +17,7 @@
 - 支援英文與繁體中文介面切換
 - 記住編輯內容、貼上模式、標題層級（localStorage）
 - 可調整最頂層標題層級（h1-h6）
-- 支援 PWA（manifest + service worker）
+- 支援 PWA 安裝及獨立視窗（不使用 Service Worker 資源快取，不保證離線使用）
 
 ## 匯出 SmartArt 到 Google 簡報
 

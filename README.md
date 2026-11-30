@@ -17,7 +17,7 @@ A real-time Markdown-to-HTML rich preview tool with rich-text paste-to-Markdown 
 - Bilingual UI switching (English and Traditional Chinese)
 - Persisted editor state in localStorage (content, paste mode, heading level)
 - Adjustable top heading level (h1-h6)
-- PWA support (manifest + service worker)
+- Installable PWA (standalone window; no Service Worker asset cache or guaranteed offline mode)
 
 ## Export SmartArt to Google Slides
 
