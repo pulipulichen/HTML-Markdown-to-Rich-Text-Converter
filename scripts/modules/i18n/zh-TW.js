@@ -12,7 +12,7 @@ export const ZH_TW_TRANSLATIONS = {
     controls: {
         clearContent: "清空內容",
         removeEmptyLines: "刪除空行",
-        loadDefaultMarkdown: "載入預設 Markdown",
+        loadDefaultMarkdown: "載入範例",
         pasteMode: "富文本貼上模式",
         pasteModeReplace: "取代",
         pasteModeAppend: "附加",
@@ -96,7 +96,7 @@ export const ZH_TW_TRANSLATIONS = {
         smartArtDownloadFailed: "無法下載 SmartArt PPTX，請再試一次。",
         noEmptyLines: "沒有可刪除的空行。",
         removedEmptyLines: "已刪除空行。",
-        defaultMarkdownLoaded: "已載入預設 Markdown。",
+        defaultMarkdownLoaded: "已載入範例。",
         clipboardEmpty: "剪貼簿沒有可貼上的內容。",
         clipboardBlank: "剪貼簿內容是空白，未更新內容。",
         pasteAndCopied: "富文本已以 {mode} 模式轉成 Markdown 並複製！",
@@ -107,9 +107,17 @@ export const ZH_TW_TRANSLATIONS = {
         markdownFileReadFailed: "讀取拖曳的 Markdown 檔案失敗。",
         gmailPrintConverted: "已將 Gmail 列印頁轉成便於保存的 Markdown。"
     },
+    demos: {
+        markdown: "一般 Markdown",
+        smartArtBasic: "SmartArt：基本清單",
+        smartArtColor: "SmartArt：色盤",
+        smartArtWidth: "SmartArt：寬度",
+        smartArtCombined: "SmartArt：顏色與寬度",
+        smartArtColumn: "SmartArt：欄式排列"
+    },
     confirm: {
         clearAll: "確定要清空所有內容嗎？",
-        loadDefaultMarkdown: "確定要以預設 Markdown 取代目前內容嗎？"
+        loadDefaultMarkdown: "確定要以選取的範例取代目前內容嗎？"
     },
     error: {
         loadDefaultContent: "無法讀取預設內容:"

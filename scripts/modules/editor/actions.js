@@ -29,6 +29,7 @@ import {
     normalizeSlideTableHeight
 } from "./settings.js";
 import { applyGmailPrintableSourceConversion, pasteRichTextAsMarkdown } from "./paste.js";
+import { MARKDOWN_DEMOS } from "./demo-markdown.js";
 import { downloadSmartArtPptx } from "../../export/smartart-pptx.js";
 import {
     getPasteCleanOptions,
@@ -244,15 +245,28 @@ export function bindEditorActions({ elements, t, updateEditorPreview, getSmartAr
         localStorage.removeItem(MARKDOWN_CONTENT_KEY);
     });
 
-    loadDefaultMarkdownBtn.addEventListener("click", async () => {
-        if (markdownInput.value.trim() !== "" && !confirm(t("confirm.loadDefaultMarkdown"))) {
-            return;
+    for (const key of Object.keys(MARKDOWN_DEMOS)) {
+        const option = document.createElement("option");
+        option.value = key;
+        option.dataset.i18n = "demos." + key;
+        option.textContent = t(option.dataset.i18n);
+        loadDefaultMarkdownBtn.append(option);
+    }
+    loadDefaultMarkdownBtn.addEventListener("change", async () => {
+        const key = loadDefaultMarkdownBtn.value;
+        loadDefaultMarkdownBtn.value = "";
+        if (!Object.hasOwn(MARKDOWN_DEMOS, key)) return;
+        if (markdownInput.value.trim() !== "" && !confirm(t("confirm.loadDefaultMarkdown"))) return;
+        loadDefaultMarkdownBtn.disabled = true;
+        try {
+            if (MARKDOWN_DEMOS[key] === null) await loadDefaultMarkdown(markdownInput, t);
+            else markdownInput.value = MARKDOWN_DEMOS[key];
+            updateEditorPreview();
+            localStorage.setItem(MARKDOWN_CONTENT_KEY, markdownInput.value);
+            showEditorToast(t("toast.defaultMarkdownLoaded"));
+        } finally {
+            loadDefaultMarkdownBtn.disabled = false;
         }
-
-        await loadDefaultMarkdown(markdownInput, t);
-        updateEditorPreview();
-        localStorage.setItem(MARKDOWN_CONTENT_KEY, markdownInput.value);
-        showEditorToast(t("toast.defaultMarkdownLoaded"));
     });
 
     removeEmptyLinesBtn.addEventListener("click", () => {

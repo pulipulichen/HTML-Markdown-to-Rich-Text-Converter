@@ -37,7 +37,7 @@ function addFigureSlide(presentation, figure) {
     const toPoints = value => value * scale * 72;
 
     for (const shape of figure.shapes) {
-        const { lines, fill, stroke, shadow, insetLeft = 0, insetTop = 0 } = shape;
+        const { lines, fill, stroke, shadow, insetLeft = 0, insetTop = 0, textPadding = 8 } = shape;
         slide.addText(lines.join("\n"), {
             x: x + shape.x * scale,
             y: y + shape.y * scale,
@@ -53,7 +53,7 @@ function addFigureSlide(presentation, figure) {
             bold: shape.bold ?? false,
             color: shape.textColor,
             // PptxGenJS 4.0.1 emits text-shape margins as left, right, bottom, top.
-            margin: [toPoints(insetLeft + 8), toPoints(8), 0, toPoints(insetTop)],
+            margin: [toPoints(insetLeft + textPadding), toPoints(textPadding), 0, toPoints(insetTop)],
             align: "center",
             valign: "middle",
             lineSpacing: toPoints(shape.fontSize * 1.25),
@@ -88,7 +88,19 @@ function groupSlideShapes(xml, bounds) {
     return new XMLSerializer().serializeToString(slide);
 }
 
+export function smartArtFilename(figures, now = new Date()) {
+    const pad = value => String(value).padStart(2, "0");
+    const timestamp = pad(now.getMonth() + 1) + pad(now.getDate()) + "-" + pad(now.getHours()) + pad(now.getMinutes());
+    const labels = figures.flatMap(figure => figure.labels || [])
+        .map(label => String(label).replace(/[\u0000-\u001f\u007f<>:"/\\|?*]/g, " ").replace(/\s+/g, " ").trim())
+        .filter(Boolean).join(",");
+    const chars = Array.from(labels);
+    const summary = chars.slice(0, 20).join("").replace(/[. ,]+$/g, "") || "smartart";
+    return timestamp + "-" + summary + (chars.length > 20 ? "..." : "") + ".pptx";
+}
+
 export async function downloadSmartArtPptx(figures) {
+    const filename = smartArtFilename(figures);
     await loadPptxLibrary();
     const presentation = new window.PptxGenJS();
     presentation.layout = "LAYOUT_WIDE";
@@ -106,7 +118,7 @@ export async function downloadSmartArtPptx(figures) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "smartart.pptx";
+    link.download = filename;
     document.body.append(link);
     link.click();
     link.remove();

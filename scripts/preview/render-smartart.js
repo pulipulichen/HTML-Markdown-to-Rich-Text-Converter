@@ -4,21 +4,7 @@ const FIGURE_WIDTH = 540;
 const PADDING = 14;
 const ROW_GAP = 36;
 const COLUMN_GAP = 12;
-const PALETTES = {
-    blue: ["2185d0", "0a2433", "e6f1f9"],
-    red: ["db2828", "560f0f", "ffe8e6"],
-    orange: ["f2711c", "402006", "fff2e6"],
-    yellow: ["fbbd08", "483b02", "fff9e6"],
-    olive: ["b5cc18", "303d06", "f8f9e6"],
-    green: ["21ba45", "0a3715", "e6f4e6"],
-    teal: ["00b5ad", "003432", "e1f7f7"],
-    violet: ["6435c9", "1e123f", "ede6f9"],
-    purple: ["a333c8", "31113f", "f4e6f9"],
-    pink: ["e03997", "43102e", "fde6f2"],
-    brown: ["a5673f", "2e1b13", "f5ede8"],
-    grey: ["767676", "1c1c1c", "f2f2f2"],
-    black: ["1b1c1d", "000000", "eeeeee"]
-};
+import { getCardColors } from "./smartart-palettes.js";
 const wordSegmenter = Intl.Segmenter && new Intl.Segmenter("zh-TW", { granularity: "word" });
 const characterSegmenter = Intl.Segmenter && new Intl.Segmenter("zh-TW");
 
@@ -53,30 +39,8 @@ function wrapText(context, text, maxWidth) {
     });
 }
 
-function getCardColors(colorOptions, index, count, highlighted) {
-    const paletteName = typeof colorOptions === "string" ? colorOptions : colorOptions?.palette;
-    const palette = typeof paletteName === "string" && Object.hasOwn(PALETTES, paletteName)
-        ? PALETTES[paletteName]
-        : PALETTES.blue;
-    const [first, last, pale] = palette;
-    const step = colorOptions?.sequential ? index % 8 : Math.round(7 * index / Math.max(1, count - 1));
-    const fraction = (colorOptions?.reverse ? 7 - step : step) / 7;
-    const accent = [0, 2, 4].map(position => {
-        const start = parseInt(first.slice(position, position + 2), 16);
-        const end = parseInt(last.slice(position, position + 2), 16);
-        return Math.round(start + (end - start) * fraction).toString(16).padStart(2, "0");
-    }).join("");
-    const inverted = colorOptions?.invert === false;
-    return {
-        stroke: accent,
-        fill: highlighted ? "f4cccc" : (inverted ? accent : pale),
-        textColor: inverted && !highlighted ? pale : accent,
-        badgeFill: inverted ? pale : accent,
-        badgeColor: inverted ? accent : "ffffff"
-    };
-}
-
-function layoutFigure(context, source, { layout, variant, options = {} }) {
+export function layoutFigure(context, source, { layout, variant, options = {} }) {
+    options = options && typeof options === 'object' ? options : {};
     const heading = source.querySelector("h1, h2, h3, h4, h5, h6");
     const title = heading ? getLabel(heading) : "";
     const items = Array.from(source.querySelectorAll(":scope > ol, :scope > ul"))
@@ -92,22 +56,30 @@ function layoutFigure(context, source, { layout, variant, options = {} }) {
     const isColumn = ["column", "columns", "col"].includes(variant);
     const direction = typeof options.layout === "string" ? options.layout : options.layout?.direction;
     const stagger = !isColumn && direction !== "82" && items.length > 1;
-    const width = FIGURE_WIDTH - PADDING * 2;
+    const availableWidth = FIGURE_WIDTH - PADDING * 2;
+    const requestedWidth = options.layout?.width ?? options.width;
+    const ratio = typeof requestedWidth === "number" && requestedWidth > 0 && requestedWidth <= 1 ? requestedWidth : 1;
+    // A small physical floor keeps native shapes and text measurable.
+    const width = Math.max(24, availableWidth * ratio);
+    const origin = (FIGURE_WIDTH - width) / 2;
+    const gap = Math.min(COLUMN_GAP, width / 12);
     const columnCount = isColumn ? Math.min(items.length, 4) : 1;
     const cardWidth = isColumn
-        ? (width - COLUMN_GAP * (columnCount - 1)) / columnCount
+        ? (width - gap * (columnCount - 1)) / columnCount
         : width * (stagger ? 0.9 : 1);
-    const fontSize = isColumn ? 24 : 34;
+    const fontSize = Math.min(isColumn ? 24 : 34, cardWidth / (isColumn ? 5 : 4));
+    const textPadding = Math.min(14, cardWidth / 12);
     const highlight = options.highlight ?? (isAgenda ? 1 : 0);
     const shapes = [];
     let y = PADDING;
 
     if (title) {
-        context.font = `bold 36px ${FONT_FAMILY}`;
-        const lines = wrapText(context, title, width - 16);
-        const height = lines.length * 45 + 12;
+        const titleSize = Math.min(36, width / 4);
+        context.font = `bold ${titleSize}px ${FONT_FAMILY}`;
+        const lines = wrapText(context, title, width - Math.min(16, width / 4));
+        const height = lines.length * titleSize * 1.25 + 12;
         shapes.push({
-            x: PADDING, y, width, height, lines, fontSize: 36, bold: true,
+            x: origin, y, width, height, lines, fontSize: titleSize, bold: true, textPadding,
             textColor: isAgenda ? "783f04" : "1f2937"
         });
         y += height + 20;
@@ -118,8 +90,8 @@ function layoutFigure(context, source, { layout, variant, options = {} }) {
         const row = items.slice(start, start + columnCount).map((item, offset) => {
             const index = start + offset;
             const badgeWidth = item.number && !isColumn ? Math.min(80, cardWidth * 0.24) : 0;
-            const badgeHeight = item.number && isColumn ? 45 : 0;
-            const lines = wrapText(context, item.text, cardWidth - badgeWidth - 28);
+            const badgeHeight = item.number && isColumn ? Math.min(45, fontSize * 2) : 0;
+            const lines = wrapText(context, item.text, cardWidth - badgeWidth - textPadding * 2);
             return { ...item, index, badgeWidth, badgeHeight, lines };
         });
         const height = Math.max(isColumn ? 112 : 82, ...row.map(card => card.lines.length * fontSize * 1.25 + card.badgeHeight + 24));
@@ -130,15 +102,16 @@ function layoutFigure(context, source, { layout, variant, options = {} }) {
                 options.color, index, items.length, index + 1 === highlight
             );
             const progress = (direction === "91" ? items.length - index - 1 : index) / Math.max(1, items.length - 1);
-            const x = PADDING + (stagger ? progress * (width - cardWidth) : offset * (cardWidth + COLUMN_GAP));
+            const x = origin + (stagger ? progress * (width - cardWidth) : offset * (cardWidth + gap));
             shapes.push({
                 x, y, width: cardWidth, height, fill, stroke, shadow: true,
-                lines: card.lines, textColor, fontSize, insetLeft: badgeWidth, insetTop: badgeHeight
+                lines: card.lines, textColor, fontSize, textPadding, insetLeft: badgeWidth, insetTop: badgeHeight
             });
             if (card.number) {
                 shapes.push({
                     x, y, width: badgeWidth || cardWidth, height: badgeHeight || height,
-                    fill: badgeFill, lines: [card.number], textColor: badgeColor, fontSize
+                    fill: badgeFill, lines: [card.number], textColor: badgeColor, textPadding: 0,
+                    fontSize: Math.min(fontSize, (badgeWidth || cardWidth) / Math.max(2, card.number.length))
                 });
             }
         });
@@ -146,7 +119,7 @@ function layoutFigure(context, source, { layout, variant, options = {} }) {
     }
 
     const height = y - (isColumn ? COLUMN_GAP : ROW_GAP) + PADDING;
-    return { width: FIGURE_WIDTH, height, fontFace: FONT_FACE, title, shapes };
+    return { width: FIGURE_WIDTH, height, fontFace: FONT_FACE, title, labels: items.map(item => item.text), shapes };
 }
 
 function drawFigure(canvas, context, figure) {

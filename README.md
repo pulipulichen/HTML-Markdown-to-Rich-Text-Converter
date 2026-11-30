@@ -39,6 +39,12 @@ Choose **Download SmartArt PPTX** in the preview panel. Upload the file to Googl
 
 `::: layout 目錄` includes the immediately preceding H1 in the figure and highlights the first item. Use `"highlight": 2` for the second item or `"highlight": 0` to clear the highlight. To mark the end of a block explicitly, put `:::` on its own line.
 
+**Options:** `::: smartart {color: 'green', width: 0.6}` also accepts strict JSON and trailing commas. Width is a centered fraction of the available width (default 1); `layout.width` takes precedence, with a 24px physical minimum for very narrow shapes. Use `smartart:column` for columns.
+
+The Google Slides standard color shades ([HEX reference](https://kierandixon.com/google-sheets-colors/)) support dark-red, red, orange, yellow, green, cyan, cornflower-blue, blue, purple, magenta, gray/grey and black. Legacy olive, teal, violet, pink and brown map to green, cyan, purple, magenta and orange. Default blue RGB values have changed. Use `color: {palette: 'orange', reverse: true, sequential: true, invert: false}` to change shade order and swap fill/accent.
+
+The Load Demo dropdown includes general Markdown and SmartArt examples. Download filenames use browser-local time and a summary of up to 20 Unicode code points from the exported items.
+
 ## Tech Stack
 
 - Marked

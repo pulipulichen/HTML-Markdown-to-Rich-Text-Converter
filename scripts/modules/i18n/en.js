@@ -96,7 +96,7 @@ export const EN_TRANSLATIONS = {
         smartArtDownloadFailed: "Could not download the SmartArt PPTX. Please try again.",
         noEmptyLines: "No empty lines to remove.",
         removedEmptyLines: "Empty lines removed.",
-        defaultMarkdownLoaded: "Default Markdown loaded.",
+        defaultMarkdownLoaded: "Demo Markdown loaded.",
         clipboardEmpty: "Clipboard has no content to paste.",
         clipboardBlank: "Clipboard content is blank, nothing changed.",
         pasteAndCopied: "Rich text converted to Markdown in {mode} mode and copied!",
@@ -107,9 +107,17 @@ export const EN_TRANSLATIONS = {
         markdownFileReadFailed: "Failed to read the dropped Markdown file.",
         gmailPrintConverted: "Gmail Print converted into archive Markdown."
     },
+    demos: {
+        markdown: "General Markdown",
+        smartArtBasic: "SmartArt: Basic list",
+        smartArtColor: "SmartArt: Colors",
+        smartArtWidth: "SmartArt: Width",
+        smartArtCombined: "SmartArt: Color and width",
+        smartArtColumn: "SmartArt: Columns"
+    },
     confirm: {
         clearAll: "Are you sure you want to clear all content?",
-        loadDefaultMarkdown: "Replace current content with the default Markdown?"
+        loadDefaultMarkdown: "Replace current content with the selected demo?"
     },
     error: {
         loadDefaultContent: "Unable to load default content:"

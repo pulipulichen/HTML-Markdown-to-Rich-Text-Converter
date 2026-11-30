@@ -38,10 +38,81 @@ function readSmartArtList(source, fence) {
     return { length: length + closingLength, tokens };
 }
 
+// Parse a data-only object literal. No evaluation, identifiers as values,
+// property access, expressions or executable functions are permitted.
 function parseSmartArtOptions(text) {
+    const source = text || "{}";
+    let offset = 0;
+    function token(pattern) {
+        while (/\s/.test(source[offset] || "")) offset++;
+        const match = pattern.exec(source.slice(offset));
+        if (!match) throw new SyntaxError("Invalid SmartArt settings");
+        offset += match[0].length;
+        return match[0];
+    }
+    function peek() {
+        while (/\s/.test(source[offset] || "")) offset++;
+        return source[offset];
+    }
+    function readString() {
+        const quote = token(/^["']/);
+        let result = "";
+        while (offset < source.length) {
+            const ch = source[offset++];
+            if (ch === quote) return result;
+            if (ch === "\\") {
+                const escape = source[offset++];
+                if (escape === "u") {
+                    const hex = source.slice(offset, offset + 4);
+                    if (!/^[0-9a-f]{4}$/i.test(hex)) throw new SyntaxError("Invalid escape");
+                    result += String.fromCharCode(parseInt(hex, 16));
+                    offset += 4;
+                } else {
+                    const escapes = { n: "\n", r: "\r", t: "\t", b: "\b", f: "\f", "\\": "\\", "/": "/", "'": "'", '"': '"' };
+                    if (!Object.hasOwn(escapes, escape)) throw new SyntaxError("Invalid escape");
+                    result += escapes[escape];
+                }
+            } else {
+                if (ch.charCodeAt(0) < 32) throw new SyntaxError("Invalid string");
+                result += ch;
+            }
+        }
+        throw new SyntaxError("Unclosed string");
+    }
+    function value(depth = 0) {
+        if (depth > 32) throw new SyntaxError("Too deeply nested");
+        const ch = peek();
+        if (ch === '"' || ch === "'") return readString();
+        if (ch === "{" || ch === "[") {
+            const array = ch === "[";
+            const close = array ? "]" : "}";
+            const result = array ? [] : Object.create(null);
+            offset++;
+            while (peek() !== close) {
+                if (array) result.push(value(depth + 1));
+                else {
+                    const key = ['"', "'"].includes(peek()) ? readString() : token(/^[A-Za-z_$][\w$-]*/);
+                    token(/^:/);
+                    const item = value(depth + 1);
+                    if (!["__proto__", "constructor", "prototype"].includes(key)) result[key] = item;
+                }
+                if (peek() === close) break;
+                token(/^,/);
+            }
+            offset++;
+            return result;
+        }
+        const literal = token(/^(?:true|false|null|[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)/);
+        if (literal === "true") return true;
+        if (literal === "false") return false;
+        if (literal === "null") return null;
+        const number = Number(literal);
+        return Number.isFinite(number) ? number : null;
+    }
     try {
-        const options = JSON.parse(text || "{}");
-        return options && typeof options === "object" && !Array.isArray(options) ? options : {};
+        const options = value();
+        if (peek() !== undefined || !options || typeof options !== "object" || Array.isArray(options)) return {};
+        return options;
     } catch {
         return {};
     }

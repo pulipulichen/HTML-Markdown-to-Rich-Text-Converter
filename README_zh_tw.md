@@ -39,6 +39,12 @@
 
 `::: layout 目錄` 會把緊鄰區塊前的 H1 放進圖形，並預設標亮第一項。可用 `"highlight": 2` 標亮第二項，或以 `"highlight": 0` 關閉標亮。有多個區塊時，可以用單獨一行 `:::` 結束每個區塊。
 
+**設定範例：** `::: smartart {color: 'green', width: 0.6}`（也接受標準 JSON、尾逗號）。`width` 為原可用寬度的 0–1 比例（預設 1），水平置中；`layout.width` 優先，極窄時以 24px 為最小實體寬度。`smartart:column` 為欄式排列。
+
+色盤採 Google Slides 標準色階（[HEX 參考](https://kierandixon.com/google-sheets-colors/)），支援 dark-red、red、orange、yellow、green、cyan、cornflower-blue、blue、purple、magenta、gray/grey、black；舊名稱 olive、teal、violet、pink、brown 分別映射至 green、cyan、purple、magenta、orange。預設 blue 的 RGB 與舊版不同。可用 `color: {palette: 'orange', reverse: true, sequential: true, invert: false}` 調整色階；invert: false 會互換色塊與底色。
+
+「載入範例」下拉選單提供一般 Markdown 和 SmartArt 範例。下載檔名使用瀏覽器本機時間與最多 20 個 Unicode 字元的項目摘要。
+
 ## 技術堆疊
 
 - Marked
