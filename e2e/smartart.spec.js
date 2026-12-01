@@ -83,8 +83,8 @@ test('renders separate figures without consuming surrounding Markdown', async ({
 test('safe options, actual palette and centered width shared by the export model', async ({ page }) => {
   await page.goto('/');
   const result = await page.evaluate(async () => {
-    const { layoutFigure } = await import('./scripts/preview/render-smartart.js');
-    const { getCardColors } = await import('./scripts/preview/smartart-palettes.js');
+    const { layoutFigure } = await new Function('url', 'return import(url)')(new URL('./scripts/preview/render-smartart.js', document.baseURI).href);
+    const { getCardColors } = await new Function('url', 'return import(url)')(new URL('./scripts/preview/smartart-palettes.js', document.baseURI).href);
     const source = document.createElement('div');
     source.innerHTML = '<ol><li>甲</li><li>乙</li><li>丙</li><li>丁</li></ol>';
     const ctx = document.createElement('canvas').getContext('2d');
@@ -119,7 +119,7 @@ test('safe options, actual palette and centered width shared by the export model
 test('filename uses local time, safe labels and Unicode code points', async ({ page }) => {
   await page.goto('/');
   const names = await page.evaluate(async () => {
-    const { smartArtFilename } = await import('./scripts/export/smartart-pptx.js');
+    const { smartArtFilename } = await new Function('url', 'return import(url)')(new URL('./scripts/export/smartart-pptx.js', document.baseURI).href);
     const date = new Date(2026,11,1,7,42);
     return [
       smartArtFilename([{labels:['甲/乙','丙\n丁']},{labels:['戊']}],date),
@@ -213,7 +213,7 @@ test('PNG and grouped PPTX retain the centered width and palette', async ({ page
 test('slide ratios, percentage sizes and mixed aspect ratios share geometry', async ({ page }) => {
   await page.goto('/');
   const result = await page.evaluate(async () => {
-    const { layoutFigure, resolveAspectRatio } = await import('./scripts/preview/render-smartart.js');
+    const { layoutFigure, resolveAspectRatio } = await new Function('url', 'return import(url)')(new URL('./scripts/preview/render-smartart.js', document.baseURI).href);
     const source = document.createElement('div');
     source.innerHTML = '<h1>標題</h1><ol><li>第一項長文字測試</li><li>第二項</li><li>第三項</li><li>第四項</li></ol>';
     const ctx = document.createElement('canvas').getContext('2d');
@@ -270,7 +270,7 @@ test('Google Slides widescreen export matches native page size and scaled editab
   ].join('\n'));
   await expect(page.locator('.smartart-image')).toHaveCount(1);
   const model = await page.evaluate(async () => {
-    const { layoutFigure } = await import('./scripts/preview/render-smartart.js');
+    const { layoutFigure } = await new Function('url', 'return import(url)')(new URL('./scripts/preview/render-smartart.js', document.baseURI).href);
     const figure = document.querySelector('figure[data-smartart]');
     return layoutFigure(document.createElement('canvas').getContext('2d'),
       figure.querySelector('.smartart-source'), parseSmartArtOptions(figure.dataset.smartart));
