@@ -54,3 +54,6 @@ The Load Demo dropdown includes general Markdown and SmartArt examples. Download
 - HTML5 / CSS3
 - JavaScript (ES6+)
 - Tailwind CSS
+
+### Output profiles
+Use **Doc / Slide** in the preview header to select a profile. Slide 16:9 and Slide 4:3 share Google Slides dimensions (10 × 5.625 / 10 × 7.5 in); table Full/Half heights are 420/210 and 600/300 CSS px respectively. In Render Settings, diagram width/height accept ratios, percentages or auto. Per-diagram `layout.width/height` override explicit `width/height`, then the profile defaults. Slide mode overrides Markdown aspect ratios with a warning; Doc mode uses the first valid explicit ratio. Settings persist without rewriting Markdown.

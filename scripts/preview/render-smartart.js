@@ -51,7 +51,7 @@ export function resolveAspectRatio(configs) {
         .find(ratio => ratio === "4:3" || ratio === "16:9") || "16:9";
 }
 
-export function layoutFigure(context, source, { layout, variant, options = {} }, aspectRatio = resolveAspectRatio([{ options }])) {
+export function layoutFigure(context, source, { layout, variant, options = {} }, aspectRatio = resolveAspectRatio([{ options }]), profile = {}) {
     options = options && typeof options === 'object' ? options : {};
     const heading = source.querySelector("h1, h2, h3, h4, h5, h6");
     const title = heading ? getLabel(heading) : "";
@@ -71,8 +71,8 @@ export function layoutFigure(context, source, { layout, variant, options = {} },
     const figureHeight = FIGURE_WIDTH * (aspectRatio === "4:3" ? 3 / 4 : 9 / 16);
     const availableWidth = FIGURE_WIDTH - PADDING * 2;
     const availableHeight = figureHeight - PADDING * 2;
-    const ratio = parseSizeRatio(options.layout?.width ?? options.width, 1);
-    const heightRatio = parseSizeRatio(options.layout?.height ?? options.height);
+    const ratio = parseSizeRatio(options.layout?.width ?? options.width, parseSizeRatio(profile.figureWidth, 1));
+    const heightRatio = parseSizeRatio(options.layout?.height ?? options.height, parseSizeRatio(profile.figureHeight));
     const width = Math.max(24, availableWidth * ratio);
     const origin = (FIGURE_WIDTH - width) / 2;
     const gap = Math.min(COLUMN_GAP, width / 12);
@@ -204,13 +204,13 @@ function drawFigure(canvas, context, figure) {
     }
 }
 
-export function renderSmartArtFigures(previewArea) {
+export function renderSmartArtFigures(previewArea, profile, t = key => key) {
     if (typeof parseSmartArtOptions === "undefined") {
         return [];
     }
     const figures = Array.from(previewArea.querySelectorAll("figure[data-smartart]"));
     const configs = figures.map(figure => parseSmartArtOptions(figure.dataset.smartart));
-    const aspectRatio = resolveAspectRatio(configs);
+    const aspectRatio = profile?.aspectRatio || resolveAspectRatio(configs);
     return figures.flatMap((figure, index) => {
         const source = figure.querySelector(":scope > .smartart-source");
         if (!source) {
@@ -221,7 +221,15 @@ export function renderSmartArtFigures(previewArea) {
         if (!context) {
             return [];
         }
-        const model = layoutFigure(context, source, configs[index], aspectRatio);
+        const config = configs[index];
+        const model = layoutFigure(context, source, config, aspectRatio, profile);
+        const requested = config.options?.aspectRatio;
+        if (["16:9", "4:3"].includes(requested) && requested !== aspectRatio) {
+            const warning = document.createElement("p");
+            warning.className = "text-xs text-amber-700";
+            warning.textContent = t("controls.aspectConflict", { requested, aspectRatio });
+            figure.prepend(warning);
+        }
         if (!model) {
             return [];
         }

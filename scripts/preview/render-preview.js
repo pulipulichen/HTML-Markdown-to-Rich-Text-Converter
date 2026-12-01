@@ -13,15 +13,9 @@ const DEFAULT_SLIDE_TEXT_FONT_SIZE = "20";
 const DEFAULT_SLIDE_LINE_HEIGHT = "1.15";
 const DEFAULT_SLIDE_HEADER_TYPE = "both-primary";
 const DEFAULT_SLIDE_TABLE_WIDTH = "full";
-const SLIDE_TABLE_WIDTH_PX = {
-    full: "960",
-    half: "450"
-};
+
 const DEFAULT_SLIDE_TABLE_HEIGHT = "full";
-const SLIDE_TABLE_HEIGHT_PX = {
-    full: "420",
-    half: "210"
-};
+
 const DEFAULT_SLIDE_TABLE_OPTIONS = {
     headerType: DEFAULT_SLIDE_HEADER_TYPE,
     tableFontSize: DEFAULT_SLIDE_TABLE_FONT_SIZE,
@@ -43,7 +37,7 @@ function updatePreview(
     blankLineAfterTables = true,
     slideTableOptions = DEFAULT_SLIDE_TABLE_OPTIONS
 ) {
-    const isSlideFormat = richTextFormat === "slide-16-9";
+    const isSlideFormat = OutputProfiles.isSlide(richTextFormat);
     let rawValue = markdownInput.value;
     rawValue = filterMarkdown(rawValue);
 
@@ -235,7 +229,7 @@ function applyRichTextFormat(container, richTextFormat, slideTableOptions = DEFA
         return;
     }
 
-    if (richTextFormat === "slide-16-9") {
+    if (OutputProfiles.isSlide(richTextFormat)) {
         applySlideTableStyles(container, slideTableOptions);
         return;
     }
@@ -264,29 +258,29 @@ function normalizeSlideFontSize(fontSize, defaultSize = DEFAULT_SLIDE_TABLE_FONT
 }
 
 function normalizeSlideTableWidth(tableWidth) {
-    if (tableWidth === "auto" || Object.hasOwn(SLIDE_TABLE_WIDTH_PX, tableWidth)) {
+    if (tableWidth === "auto" || ["full", "half"].includes(tableWidth)) {
         return tableWidth;
     }
 
     return DEFAULT_SLIDE_TABLE_WIDTH;
 }
 
-function resolveSlideTableWidthPx(tableWidth) {
+function resolveSlideTableWidthPx(tableWidth, profile) {
     const normalizedWidth = normalizeSlideTableWidth(tableWidth);
-    return normalizedWidth === "auto" ? null : SLIDE_TABLE_WIDTH_PX[normalizedWidth];
+    return normalizedWidth === "auto" ? null : (OutputProfiles.profiles[profile]?.tableWidth || OutputProfiles.forAspect().tableWidth)[normalizedWidth];
 }
 
 function normalizeSlideTableHeight(tableHeight) {
-    if (tableHeight === "auto" || Object.hasOwn(SLIDE_TABLE_HEIGHT_PX, tableHeight)) {
+    if (tableHeight === "auto" || ["full", "half"].includes(tableHeight)) {
         return tableHeight;
     }
 
     return DEFAULT_SLIDE_TABLE_HEIGHT;
 }
 
-function resolveSlideTableHeightPx(tableHeight) {
+function resolveSlideTableHeightPx(tableHeight, profile) {
     const normalizedHeight = normalizeSlideTableHeight(tableHeight);
-    return normalizedHeight === "auto" ? null : SLIDE_TABLE_HEIGHT_PX[normalizedHeight];
+    return normalizedHeight === "auto" ? null : (OutputProfiles.profiles[profile]?.tableHeight || OutputProfiles.forAspect().tableHeight)[normalizedHeight];
 }
 
 function getSlideHeaderRole(rowIndex, cellIndex, headerType) {
@@ -659,9 +653,9 @@ function applySlideTableStyles(container, options = DEFAULT_SLIDE_TABLE_OPTIONS)
         DEFAULT_SLIDE_TABLE_FONT_SIZE
     );
     const tableWidthKey = normalizeSlideTableWidth(options?.tableWidth);
-    const tableWidthPx = resolveSlideTableWidthPx(tableWidthKey);
+    const tableWidthPx = resolveSlideTableWidthPx(tableWidthKey, options?.profile);
     const tableHeightKey = normalizeSlideTableHeight(options?.tableHeight);
-    const tableHeightPx = resolveSlideTableHeightPx(tableHeightKey);
+    const tableHeightPx = resolveSlideTableHeightPx(tableHeightKey, options?.profile);
     const secondaryHeaderBackground = tableStyle.secondaryHeaderBackground || tableStyle.headerBackground;
     const secondaryHeaderTextColor = tableStyle.secondaryHeaderTextColor || tableStyle.headerTextColor;
 

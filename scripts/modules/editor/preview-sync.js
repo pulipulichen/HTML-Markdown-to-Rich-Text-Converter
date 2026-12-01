@@ -24,7 +24,7 @@ export function createEditorSync({
 
     function updateEditorPreview() {
         const richTextFormat = richTextFormatSelect.value;
-        const isSlideFormat = richTextFormat === "slide-16-9";
+        const isSlideFormat = OutputProfiles.isSlide(richTextFormat);
 
         updatePreview(
             markdownInput,
@@ -44,10 +44,17 @@ export function createEditorSync({
                 applyTableColorsToText: slideApplyTableColorsToTextCheckbox?.checked ?? false,
                 lineHeight: slideLineHeightSelect?.value ?? "1.15",
                 tableWidth: slideTableWidthSelect?.value ?? "full",
-                tableHeight: slideTableHeightSelect?.value ?? "full"
+                tableHeight: slideTableHeightSelect?.value ?? "full",
+                profile: richTextFormat
             }
         );
-        smartArtFigures = renderSmartArtFigures(previewArea);
+        const size = axis => {
+            const value = document.getElementById("smartart-" + axis)?.value;
+            return value === "auto" ? undefined : value?.endsWith("%") ? value : Number(value);
+        };
+        smartArtFigures = renderSmartArtFigures(previewArea, isSlideFormat ? {
+            ...OutputProfiles.profiles[richTextFormat], figureWidth: size("width"), figureHeight: size("height")
+        } : undefined, t);
         if (downloadSmartArtBtn) {
             downloadSmartArtBtn.hidden = smartArtFigures.length === 0;
         }

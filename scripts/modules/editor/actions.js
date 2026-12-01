@@ -80,9 +80,36 @@ export function bindEditorActions({ elements, t, updateEditorPreview, getSmartAr
         localStorage.setItem(TOP_HEADING_LEVEL_KEY, topHeadingLevelSelect.value);
     });
 
+    for (const mode of ["doc", "slide"]) {
+        document.getElementById("output-" + mode)?.addEventListener("click", () => {
+            const current = richTextFormatSelect.value;
+            if (OutputProfiles.profiles[current]?.mode === mode) return;
+            const saved = localStorage.getItem("output_profile_" + mode);
+            richTextFormatSelect.value = OutputProfiles.profiles[saved]?.mode === mode ? saved :
+                (mode === "slide" ? "slide-16-9" : "sop");
+            localStorage.setItem(RICH_TEXT_FORMAT_KEY, richTextFormatSelect.value);
+            updateRichTextFormatUI(richTextFormatSelect, renderSettingsElements);
+            updateEditorPreview();
+        });
+    }
+    for (const axis of ["width", "height"]) {
+        const control = document.getElementById("smartart-" + axis);
+        const key = "smartart_" + axis;
+        const fallback = axis === "width" ? "100%" : "auto";
+        control.value = localStorage.getItem(key) || fallback;
+        control.addEventListener("change", () => {
+            const value = control.value.trim().toLowerCase();
+            const ratio = value.endsWith("%") ? Number(value.slice(0, -1)) / 100 : Number(value);
+            control.value = value === "auto" || (ratio > 0 && ratio <= 1) ? value : fallback;
+            localStorage.setItem(key, control.value);
+            updateEditorPreview();
+        });
+    }
+
     richTextFormatSelect.addEventListener("change", () => {
         updateRichTextFormatUI(richTextFormatSelect, renderSettingsElements);
         localStorage.setItem(RICH_TEXT_FORMAT_KEY, richTextFormatSelect.value);
+        localStorage.setItem("output_profile_" + OutputProfiles.profiles[richTextFormatSelect.value].mode, richTextFormatSelect.value);
 
         if (richTextFormatSelect.value === "gmail-printable"
             && applyGmailPrintableSourceConversion(markdownInput, MARKDOWN_CONTENT_KEY)) {

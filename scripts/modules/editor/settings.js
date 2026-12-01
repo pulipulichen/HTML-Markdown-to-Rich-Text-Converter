@@ -18,7 +18,7 @@ export const PREVIEW_FONT_KEY = "preview_font";
 export const MARKDOWN_CONTENT_KEY = "markdown_content";
 
 export const VALID_TABLE_STYLES = ["gray", "blue", "yellow", "red", "green", "purple", "brown"];
-export const VALID_RICH_TEXT_FORMATS = ["sop", "plain", "slide-16-9", "gmail-printable"];
+export const VALID_RICH_TEXT_FORMATS = Object.keys(OutputProfiles.profiles);
 export const VALID_PARAGRAPH_LINE_HEIGHTS = ["1", "1.15", "1.5"];
 export const DEFAULT_PARAGRAPH_LINE_HEIGHT = "1.5";
 export const DEFAULT_SLIDE_LINE_HEIGHT = "1.15";
@@ -29,16 +29,10 @@ export const VALID_SLIDE_HEADER_TYPES = ["both-primary", "column-primary", "row-
 export const DEFAULT_SLIDE_HEADER_TYPE = "both-primary";
 export const VALID_SLIDE_TABLE_WIDTHS = ["full", "half", "auto"];
 export const DEFAULT_SLIDE_TABLE_WIDTH = "full";
-export const SLIDE_TABLE_WIDTH_PX = {
-    full: "960",
-    half: "450"
-};
+
 export const VALID_SLIDE_TABLE_HEIGHTS = ["full", "half", "auto"];
 export const DEFAULT_SLIDE_TABLE_HEIGHT = "full";
-export const SLIDE_TABLE_HEIGHT_PX = {
-    full: "420",
-    half: "210"
-};
+
 export const VALID_PREVIEW_FONTS = ["noto-sans-tc", "microsoft-jhenghei"];
 export const DEFAULT_PREVIEW_FONT = "microsoft-jhenghei";
 
@@ -100,6 +94,7 @@ export function loadRichTextFormat(richTextFormatSelect, renderSettingsElements)
     const savedRichTextFormat = localStorage.getItem(RICH_TEXT_FORMAT_KEY);
     const richTextFormat = VALID_RICH_TEXT_FORMATS.includes(savedRichTextFormat) ? savedRichTextFormat : "sop";
     richTextFormatSelect.value = richTextFormat;
+    localStorage.setItem("output_profile_" + OutputProfiles.profiles[richTextFormat].mode, richTextFormat);
     updateRichTextFormatUI(richTextFormatSelect, renderSettingsElements);
 }
 
@@ -327,7 +322,28 @@ export function loadTableStyle(tableStyleSelect) {
 export function updateRichTextFormatUI(richTextFormatSelect, renderSettingsElements = {}) {
     const format = richTextFormatSelect.value;
     const isSopFormat = format === "sop";
-    const isSlideFormat = format === "slide-16-9";
+    const isSlideFormat = OutputProfiles.isSlide(format);
+    const mode = isSlideFormat ? "slide" : "doc";
+    for (const option of richTextFormatSelect.options) {
+        option.hidden = OutputProfiles.profiles[option.value]?.mode !== mode;
+    }
+    document.getElementById("output-doc")?.setAttribute("aria-pressed", String(!isSlideFormat));
+    document.getElementById("output-slide")?.setAttribute("aria-pressed", String(isSlideFormat));
+    const profile = OutputProfiles.profiles[format];
+    if (isSlideFormat) {
+        for (const axis of ["Width", "Height"]) {
+            const select = document.getElementById("slide-table-" + axis.toLowerCase());
+            for (const option of select?.options || []) {
+                const px = profile["table" + axis][option.value];
+                if (px) {
+                    const label = (option.value === "full" ? "Full" : "Half") + " (" + px + ")";
+                    option.textContent = label;
+                    // Keep dynamically computed values during language changes.
+                    option.removeAttribute("data-i18n");
+                }
+            }
+        }
+    }
     const isPlainFormat = format === "plain";
     const {
         tableStyleSection,

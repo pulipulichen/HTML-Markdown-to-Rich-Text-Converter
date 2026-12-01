@@ -5,9 +5,7 @@ const PRESENTATION_NS = "http://schemas.openxmlformats.org/presentationml/2006/m
 const DRAWING_NS = "http://schemas.openxmlformats.org/drawingml/2006/main";
 const EMU_PER_INCH = 914400;
 // Match the physical canvas of native Google Slides, not PowerPoint LAYOUT_WIDE.
-const PAGE_WIDTH = 10;
-const WIDESCREEN_HEIGHT = 5.625;
-const STANDARD_HEIGHT = 7.5;
+
 let pptxLibraryLoad;
 
 function loadPptxLibrary() {
@@ -107,8 +105,7 @@ export async function downloadSmartArtPptx(figures) {
     const filename = smartArtFilename(figures);
     await loadPptxLibrary();
     const presentation = new window.PptxGenJS();
-    const pageWidth = PAGE_WIDTH;
-    const pageHeight = figures[0]?.aspectRatio === "4:3" ? STANDARD_HEIGHT : WIDESCREEN_HEIGHT;
+    const { widthIn: pageWidth, heightIn: pageHeight } = OutputProfiles.forAspect(figures[0]?.aspectRatio);
     presentation.defineLayout({ name: "SMARTART", width: pageWidth, height: pageHeight });
     presentation.layout = "SMARTART";
     presentation.title = "Markdown SmartArt";

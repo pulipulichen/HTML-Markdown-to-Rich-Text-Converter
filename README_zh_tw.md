@@ -54,3 +54,6 @@
 - HTML5 / CSS3
 - JavaScript (ES6+)
 - Tailwind CSS
+
+### 輸出 Profile
+預覽區上方使用 Doc / Slide 切換。Slide 16:9 與 4:3 採 Google Slides 標準尺寸（10 × 5.625 / 10 × 7.5 英吋）；表格 Full/Half 高度分別為 420/210、600/300 CSS px。渲染設定的圖形寬高接受比例、百分比或 auto。優先順序：layout.width/height、Markdown 明示 width/height、Profile 預設。Slide 模式以 Profile 比例為準，衝突顯示提示；Doc 模式採第一個有效明示比例。設定持久化且不修改 Markdown。
