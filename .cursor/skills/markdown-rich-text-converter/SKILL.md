@@ -5,24 +5,15 @@ description: Guide for maintaining and modifying the HTML/Markdown to Rich Text 
 
 # Markdown to Rich Text Converter 開發與維護指南
 
-本專案為即時 Markdown 轉富文字（HTML/Rich Text）轉換器，支援 SOP 手冊、Slide 16:9、Plain 與 Gmail Printable 等模式，並支援雙向貼上/複製轉換。
+本專案為即時 Markdown 轉富文字（HTML/Rich Text）轉換器，支援 Doc（SOP 手冊、Plain、Gmail Printable）與 Slide（16:9、4:3）Profile，以及 SmartArt/Mermaid 圖形預覽與 PPTX 匯出，並支援雙向貼上/複製轉換。
 
 ---
 
 ## 核心資料流向與架構
 
-```
-[Markdown 輸入] ──> filterMarkdown() ──> marked.parse() ──> DOM 後處理 (updatePreview) ──> [#preview-area]
-                                                                                               │
-                                                               ┌───────────────────────────────┘
-                                                               ▼
-                                                    [複製富文字 copyRichText]
-                                                               │
-                                                               ▼
-                                                    [剪貼簿 HTML (含 Word 相容樣式)]
+完整架構與模組責任以 [docs/ARCHITECTURE.md](../../../docs/ARCHITECTURE.md) 為準。修改前先閱讀該文件，避免重複建立 Profile、圖形模型或匯出器。
 
-[剪貼簿富文字] ──> cleanPasteHtml() ──> convertHtmlToMarkdown() ──> sanitizePastedMarkdown() ──> [Markdown 輸入]
-```
+一般 Markdown → HTML 預覽 → 富文本剪貼簿；SmartArt/Mermaid → 各自 parser/layout → 共用圖形模型 → Canvas 預覽及原生 PPTX。兩條管線共用輸出 Profile，反向貼上仍走既有 HTML-to-Markdown pipeline。
 
 ---
 
@@ -86,6 +77,13 @@ description: Guide for maintaining and modifying the HTML/Markdown to Rich Text 
 * **注意事項**：新增或修改任何 UI 文字時，請務必同時更新 `zh-TW.js` 與 `en.js`。
 
 ---
+
+### 8. SmartArt / Mermaid / Slide Profile
+
+* Profile 與頁面尺寸：`scripts/preview/output-profiles.js`、editor/settings.js、editor/actions.js、editor/preview-sync.js。
+* Parser：`scripts/preview/smartart-markdown.js`、`mermaid-flowchart.js`；layout：`render-smartart.js`、`mermaid-flowchart.js`。
+* 共用模型與 renderer：`diagram-model.js`、`diagram-canvas.js`、`scripts/export/smartart-pptx.js`。新 shape kind 須檢查兩個 renderer，PPTX 不應以整張 PNG 代替原生物件。
+* 測試：`e2e/smartart.spec.js`、`e2e/output-profiles.spec.js`、`e2e/mermaid.spec.js`。同時維護 16:9/4:3、Demo、i18n、README 與架構文件；人工 Google Slides 驗收與自動化 XML 測試應分開記錄。
 
 ## 測試與驗證流程
 

@@ -1,6 +1,6 @@
 # HTML-Markdown-to-Rich-Text-Converter
 
-[English](./README.md) | [繁體中文](./README_zh_tw.md)
+[English](./README.md) | [繁體中文](./README_zh_tw.md) | [系統架構](./docs/ARCHITECTURE.md)
 
 即時將 Markdown 轉換為 HTML 富文本預覽的工具，支援富文本貼上轉 Markdown、富文本複製與雙語介面，協助你在撰寫時同步確認內容與排版。
 

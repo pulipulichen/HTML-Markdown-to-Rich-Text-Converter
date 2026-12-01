@@ -1,6 +1,6 @@
 # HTML-Markdown-to-Rich-Text-Converter
 
-[English](./README.md) | [繁體中文](./README_zh_tw.md)
+[English](./README.md) | [繁體中文](./README_zh_tw.md) | [Architecture (繁體中文)](./docs/ARCHITECTURE.md)
 
 A real-time Markdown-to-HTML rich preview tool with rich-text paste-to-Markdown conversion, rich-text copy, and a bilingual UI for faster writing and formatting validation.
 
