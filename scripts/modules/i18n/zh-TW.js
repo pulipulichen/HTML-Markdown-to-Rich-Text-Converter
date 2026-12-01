@@ -27,6 +27,8 @@ export const ZH_TW_TRANSLATIONS = {
         richTextFormatSlide43: "投影片 4:3",
         smartArtWidth: "圖形寬度（比例或百分比）",
         smartArtHeight: "圖形高度（比例、百分比或 auto）",
+        diagramError: "無法繪製圖形：{message}",
+        unknownDiagram: "不支援的版型 {variant}，改用 Row。",
         aspectConflict: "指定比例 {requested} 與輸出比例不同，採用 {aspectRatio}。",
         richTextFormatSlide169: "投影片 16:9",
         richTextFormatGmailPrintable: "Gmail 列印頁",
@@ -123,6 +125,8 @@ export const ZH_TW_TRANSLATIONS = {
         smartArtCombined: "SmartArt：顏色與寬度",
         smartArtAspect: "SmartArt：4:3 與百分比",
         smartArtHeight: "SmartArt：16:9 與高度",
+        mermaidFlowchart: "Mermaid：研究流程圖",
+        smartArtNested: "SmartArt：巢狀清單與箭頭",
         smartArtColumn: "SmartArt：欄式排列"
     },
     confirm: {

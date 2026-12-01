@@ -57,3 +57,6 @@
 
 ### 輸出 Profile
 預覽區上方使用 Doc / Slide 切換。Slide 16:9 與 4:3 採 Google Slides 標準尺寸（10 × 5.625 / 10 × 7.5 英吋）；表格 Full/Half 高度分別為 420/210、600/300 CSS px。渲染設定的圖形寬高接受比例、百分比或 auto。優先順序：layout.width/height、Markdown 明示 width/height、Profile 預設。Slide 模式以 Profile 比例為準，衝突顯示提示；Doc 模式採第一個有效明示比例。設定持久化且不修改 Markdown。
+
+### 原生流程圖與巢狀清單
+支援 mermaid fenced code block 與外層 `::: mermaid {"color":"green","width":"90%"}`。第一版限定 TD/TB/LR/RL/BT、ASCII 節點 ID、矩形、圓角、橢圓、菱形、箭頭與線段、連線標籤及串接，每行一個陳述式。其他語法（HTML、subgraph、click 等）顯示錯誤。PPTX 每圖一頁，原生線段可編輯但不隨節點移動自動吸附；複雜流程可能交疊。SmartArt 支援巢狀標題／內容、layout.arrow，未知版型提示並回退 Row。兩種圖形共用 Profile 與匯出器。

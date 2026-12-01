@@ -118,7 +118,21 @@ function parseSmartArtOptions(text) {
     }
 }
 
+function tokenizeMermaid(source) {
+    const directive=/^ {0,3}:{3,4}[ \t]+mermaid(?:[ \t]+([^\n]*))?\n/i.exec(source);
+    const rest=directive?source.slice(directive[0].length):source;
+    const fence=/^ {0,3}([`~]{3,})[ \t]*mermaid[ \t]*\n/i.exec(rest);
+    if(!fence||!/^([`~])\1+$/.test(fence[1]))return;
+    const tail=rest.slice(fence[0].length);
+    const close=new RegExp("^ {0,3}"+fence[1][0]+"{"+fence[1].length+",}[ \\t]*(?:\\n|$)","m").exec(tail);
+    if(!close)return;
+    let length=(directive?.[0].length||0)+fence[0].length+close.index+close[0].length;
+    if(directive)length+=(/^ {0,3}:{3,4}[ \t]*(?:\n|$)/.exec(source.slice(length))?.[0].length||0);
+    return {type:"smartArt",raw:source.slice(0,length),tokens:[],config:{type:"mermaid",source:tail.slice(0,close.index),options:parseSmartArtOptions(directive?.[1])}};
+}
 function tokenizeSmartArt(source) {
+    const mermaid=tokenizeMermaid(source);
+    if(mermaid)return mermaid;
     const layout = source.match(SMART_ART_LAYOUT);
     const directive = layout
         ? source.slice(layout[0].length).replace(/^(?:[ \t]*\n)*/, "")
@@ -152,13 +166,13 @@ const previewMarkdownParser = new marked.Marked({
         name: "smartArt",
         level: "block",
         start(source) {
-            const match = /(?:^|\n) {0,3}:{3,4}[ \t]+(?:layout|smartart)(?=[ \t:\n]|$)/i.exec(source);
+            const match = /(?:^|\n) {0,3}:{3,4}[ \t]+(?:layout|smartart|mermaid)(?=[ \t:\n]|$)/i.exec(source);
             return match && match.index + (match[0].startsWith("\n") ? 1 : 0);
         },
         tokenizer: tokenizeSmartArt,
         renderer({ tokens, config }) {
             const attributes = escapeHtml(JSON.stringify(config));
-            return `<figure data-smartart="${attributes}"><div class="smartart-source">${marked.parser(tokens)}</div></figure>\n`;
+            return `<figure data-smartart="${attributes}"><div class="smartart-source">${config.type === "mermaid" ? escapeHtml(config.source) : marked.parser(tokens)}</div></figure>\n`;
         }
     }]
 });

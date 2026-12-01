@@ -57,3 +57,6 @@ The Load Demo dropdown includes general Markdown and SmartArt examples. Download
 
 ### Output profiles
 Use **Doc / Slide** in the preview header to select a profile. Slide 16:9 and Slide 4:3 share Google Slides dimensions (10 × 5.625 / 10 × 7.5 in); table Full/Half heights are 420/210 and 600/300 CSS px respectively. In Render Settings, diagram width/height accept ratios, percentages or auto. Per-diagram `layout.width/height` override explicit `width/height`, then the profile defaults. Slide mode overrides Markdown aspect ratios with a warning; Doc mode uses the first valid explicit ratio. Settings persist without rewriting Markdown.
+
+### Native flowcharts and nested lists
+Fenced Mermaid blocks and optional `::: mermaid {"color":"green","width":"90%"}` wrapper support a limited flowchart grammar: TD/TB/LR/RL/BT, ASCII IDs, rectangle/rounded/ellipse/diamond nodes, --> and --- edges, |labels| and chains, one statement per line. Other syntax (including HTML, subgraphs and click directives) reports an error. Each diagram exports as native shapes and independent line segments (not attached connectors); complex routing can overlap. SmartArt supports nested title/body lists and `layout: {arrow:true}`. Both diagram types share the same slide profile and export. Unknown SmartArt variants warn and fall back to Row.

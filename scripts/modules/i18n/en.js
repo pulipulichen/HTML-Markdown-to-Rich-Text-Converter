@@ -27,6 +27,8 @@ export const EN_TRANSLATIONS = {
         richTextFormatSlide43: "Slide 4:3",
         smartArtWidth: "Diagram width (ratio or percentage)",
         smartArtHeight: "Diagram height (ratio, percentage or auto)",
+        diagramError: "Diagram error: {message}",
+        unknownDiagram: "Unknown layout {variant}; using Row.",
         aspectConflict: "Requested aspect {requested} differs from output; using {aspectRatio}.",
         richTextFormatSlide169: "Slide 16:9",
         richTextFormatGmailPrintable: "Gmail Printable",
@@ -123,6 +125,8 @@ export const EN_TRANSLATIONS = {
         smartArtCombined: "SmartArt: Color and width",
         smartArtAspect: "SmartArt: 4:3 and percentages",
         smartArtHeight: "SmartArt: 16:9 and height",
+        mermaidFlowchart: "Mermaid: Research flowchart",
+        smartArtNested: "SmartArt: Nested lists and arrows",
         smartArtColumn: "SmartArt: Columns"
     },
     confirm: {

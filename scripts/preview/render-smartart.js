@@ -1,49 +1,28 @@
-const FONT_FACE = "Noto Sans TC";
-const FONT_FAMILY = '"Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif';
-const FIGURE_WIDTH = 540;
-const PADDING = 14;
+import { FONT_FACE, FONT_FAMILY, FIGURE_WIDTH, PADDING, wrapText, parseSizeRatio, figureSize, connector } from "./diagram-model.js";
+import { drawFigure } from "./diagram-canvas.js";
+import { layoutMermaid } from "./mermaid-flowchart.js";
+export { parseSizeRatio };
 const ROW_GAP = 36;
 const COLUMN_GAP = 12;
 import { getCardColors } from "./smartart-palettes.js";
-const wordSegmenter = Intl.Segmenter && new Intl.Segmenter("zh-TW", { granularity: "word" });
-const characterSegmenter = Intl.Segmenter && new Intl.Segmenter("zh-TW");
-
+const layouts=Object.freeze({row:"row",rows:"row",column:"column",columns:"column",col:"column"});
+function listTree(list) {
+    return Array.from(list.children).filter(li=>li.matches("li")).map((li,index)=>{
+        const copy=li.cloneNode(true);
+        copy.querySelectorAll("ul,ol").forEach(child=>child.remove());
+        return {text:getLabel(copy),number:list.tagName==="OL"?String(list.start+index):"",
+            children:Array.from(li.children).filter(el=>el.matches("ul,ol")).flatMap(listTree)};
+    });
+}
+function childLabels(items,depth=0) {
+    return items.flatMap(item=>["  ".repeat(depth)+(item.number?item.number+". ":"• ")+item.text,...childLabels(item.children,depth+1)]);
+}
 function getLabel(element) {
     const copy = element.cloneNode(true);
     copy.querySelectorAll("img").forEach(image => image.replaceWith(image.alt));
     copy.querySelectorAll("br").forEach(lineBreak => lineBreak.replaceWith("\n"));
     copy.querySelectorAll("p, li").forEach(block => block.after("\n"));
     return copy.textContent.trim().replace(/\n+\s*\n/g, "\n");
-}
-
-function wrapText(context, text, maxWidth) {
-    return text.split("\n").flatMap(paragraph => {
-        const lines = [];
-        let line = "";
-        const words = wordSegmenter
-            ? Array.from(wordSegmenter.segment(paragraph), part => part.segment)
-            : paragraph.split(/(\s+)/);
-        for (const word of words) {
-            const parts = context.measureText(word).width <= maxWidth ? [word]
-                : characterSegmenter ? Array.from(characterSegmenter.segment(word), part => part.segment)
-                    : Array.from(word);
-            for (const segment of parts) {
-                if (line && context.measureText(line + segment).width > maxWidth) {
-                    lines.push(line.trimEnd());
-                    line = "";
-                }
-                line += line ? segment : segment.trimStart();
-            }
-        }
-        return [...lines, line.trimEnd()];
-    });
-}
-
-export function parseSizeRatio(value, fallback) {
-    if (typeof value === "string" && /^\s*(?:\d+(?:\.\d+)?|\.\d+)\s*%\s*$/.test(value)) {
-        value = parseFloat(value) / 100;
-    }
-    return typeof value === "number" && Number.isFinite(value) && value > 0 && value <= 1 ? value : fallback;
 }
 
 export function resolveAspectRatio(configs) {
@@ -56,19 +35,17 @@ export function layoutFigure(context, source, { layout, variant, options = {} },
     const heading = source.querySelector("h1, h2, h3, h4, h5, h6");
     const title = heading ? getLabel(heading) : "";
     const items = Array.from(source.querySelectorAll(":scope > ol, :scope > ul"))
-        .flatMap(list => Array.from(list.children, (item, index) => ({
-            text: getLabel(item),
-            number: list.tagName === "OL" ? String(list.start + index) : ""
-        })));
+        .flatMap(listTree);
     if (!items.length) {
         return;
     }
 
     const isAgenda = layout === "目錄";
-    const isColumn = ["column", "columns", "col"].includes(variant);
+    const isColumn = layouts[variant || "row"] === "column";
+    const cardsInOrder = [];
     const direction = typeof options.layout === "string" ? options.layout : options.layout?.direction;
     const stagger = !isColumn && direction !== "82" && items.length > 1;
-    const figureHeight = FIGURE_WIDTH * (aspectRatio === "4:3" ? 3 / 4 : 9 / 16);
+    const {height:figureHeight}=figureSize(aspectRatio);
     const availableWidth = FIGURE_WIDTH - PADDING * 2;
     const availableHeight = figureHeight - PADDING * 2;
     const ratio = parseSizeRatio(options.layout?.width ?? options.width, parseSizeRatio(profile.figureWidth, 1));
@@ -117,11 +94,16 @@ export function layoutFigure(context, source, { layout, variant, options = {} },
             const cards = items.slice(start, start + columnCount).map((item, offset) => {
                 const badgeWidth = item.number && !isColumn ? Math.min(80, cardWidth * 0.24) : 0;
                 const badgeHeight = item.number && isColumn ? Math.min(45, fontSize * 2) : 0;
-                const lines = wrapText(context, item.text, cardWidth - badgeWidth - textPadding * 2);
-                return { ...item, index: start + offset, badgeWidth, badgeHeight, lines };
+                const available=cardWidth-badgeWidth-textPadding*2;
+                const lines=wrapText(context,item.text,available);
+                const bodyFont=fontSize*.72;
+                context.font=bodyFont+"px "+FONT_FAMILY;
+                const bodyLines=item.children.length?wrapText(context,childLabels(item.children).join("\n"),available):[];
+                context.font=fontSize+"px "+FONT_FAMILY;
+                return {...item,index:start+offset,badgeWidth,badgeHeight,lines,bodyLines,bodyFont};
             });
             const height = Math.max((isColumn ? 112 : 82) * factor,
-                ...cards.map(card => card.lines.length * fontSize * 1.25 + card.badgeHeight + 24 * factor));
+                ...cards.map(card => card.lines.length * fontSize * 1.25 + card.bodyLines.length * card.bodyFont * 1.25 + (card.bodyLines.length ? 8 * factor : 0) + card.badgeHeight + 24 * factor));
             rows.push({ cards, height });
         }
         const total = rows.reduce((sum, row) => sum + row.height, 0) + rowGap * (rows.length - 1);
@@ -143,7 +125,7 @@ export function layoutFigure(context, source, { layout, variant, options = {} },
     for (const row of rows) {
         const height = row.height + extraPerRow;
         row.cards.forEach((card, offset) => {
-            const { index, badgeWidth, badgeHeight } = card;
+            const { index, badgeWidth, badgeHeight, bodyLines, bodyFont } = card;
             const { stroke, fill, textColor, badgeFill, badgeColor } = getCardColors(
                 options.color, index, items.length, index + 1 === highlight
             );
@@ -151,8 +133,15 @@ export function layoutFigure(context, source, { layout, variant, options = {} },
             const x = origin + (stagger ? progress * (width - cardWidth) : offset * (cardWidth + gap));
             shapes.push({
                 x, y, width: cardWidth, height, fill, stroke, shadow: true,
-                lines: card.lines, textColor, fontSize, textPadding, insetLeft: badgeWidth, insetTop: badgeHeight
+                lines: bodyLines.length ? [] : card.lines, textColor, fontSize, textPadding, insetLeft: badgeWidth, insetTop: badgeHeight
             });
+            cardsInOrder.push({x,y,width:cardWidth,height});
+            if(bodyLines.length){
+                const contentX=x+badgeWidth,contentY=y+badgeHeight,contentW=cardWidth-badgeWidth;
+                const titleH=card.lines.length*fontSize*1.25+4*fontSize/baseFont;
+                shapes.push({x:contentX,y:contentY,width:contentW,height:titleH,lines:card.lines,fontSize,bold:true,textColor,textPadding});
+                shapes.push({x:contentX,y:contentY+titleH,width:contentW,height:Math.max(.1,height-badgeHeight-titleH),lines:bodyLines,fontSize:bodyFont,textColor,textPadding});
+            }
             if (card.number) {
                 shapes.push({
                     x, y, width: badgeWidth || cardWidth, height: badgeHeight || height,
@@ -164,44 +153,18 @@ export function layoutFigure(context, source, { layout, variant, options = {} },
         y += height + rowGap;
     }
 
-    return { width: FIGURE_WIDTH, height: figureHeight, aspectRatio, fontFace: FONT_FACE, title,
-        labels: items.map(item => item.text), shapes };
-}
-
-function drawFigure(canvas, context, figure) {
-    const scale = Math.min(2, 4096 / Math.max(figure.width, figure.height));
-    canvas.width = Math.ceil(figure.width * scale);
-    canvas.height = Math.ceil(figure.height * scale);
-    context.scale(scale, scale);
-    context.textAlign = "center";
-    context.textBaseline = "middle";
-
-    for (const shape of figure.shapes) {
-        const { x, y, width, height, fill, stroke, shadow, lines, fontSize, bold, textColor, insetLeft = 0, insetTop = 0 } = shape;
-        if (fill) {
-            if (shadow) {
-                context.shadowColor = "rgba(15, 23, 42, 0.32)";
-                context.shadowBlur = 3 * scale;
-                context.shadowOffsetY = 2 * scale;
-            }
-            context.fillStyle = `#${fill}`;
-            context.fillRect(x, y, width, height);
-            context.shadowColor = "transparent";
+    if(options.layout?.arrow===true){
+        const arrows=[];
+        for(let i=1;i<cardsInOrder.length;i++){
+            const a=cardsInOrder[i-1],b=cardsInOrder[i];
+            if(a.y===b.y)arrows.push(connector(a.x+a.width,a.y+a.height/2,b.x,b.y+b.height/2));
+            else if(!isColumn){const cx=(Math.max(a.x,b.x)+Math.min(a.x+a.width,b.x+b.width))/2;arrows.push(connector(cx,a.y+a.height,cx,b.y));}
+            else {const mid=(a.y+a.height+b.y)/2,ax=a.x+a.width/2,bx=b.x+b.width/2;arrows.push(connector(ax,a.y+a.height,ax,mid,false),connector(ax,mid,bx,mid,false),connector(bx,mid,bx,b.y));}
         }
-        if (stroke) {
-            context.strokeStyle = `#${stroke}`;
-            const lineWidth = Math.min(2, width / 4, height / 4);
-            context.lineWidth = lineWidth;
-            context.strokeRect(x + lineWidth / 2, y + lineWidth / 2, width - lineWidth, height - lineWidth);
-        }
-        context.font = `${bold ? "bold " : ""}${fontSize}px ${FONT_FAMILY}`;
-        context.fillStyle = `#${textColor}`;
-        const lineHeight = fontSize * 1.25;
-        const centerY = y + (height + insetTop) / 2;
-        lines.forEach((line, index) => {
-            context.fillText(line, x + (width + insetLeft) / 2, centerY + (index - (lines.length - 1) / 2) * lineHeight);
-        });
+        shapes.unshift(...arrows);
     }
+    return { width: FIGURE_WIDTH, height: figureHeight, aspectRatio, fontFace: FONT_FACE, title, items,
+        labels: items.map(item => item.text), shapes };
 }
 
 export function renderSmartArtFigures(previewArea, profile, t = key => key) {
@@ -222,7 +185,12 @@ export function renderSmartArtFigures(previewArea, profile, t = key => key) {
             return [];
         }
         const config = configs[index];
-        const model = layoutFigure(context, source, config, aspectRatio, profile);
+        let model;
+        const warn=message=>{const p=document.createElement("p");p.className="text-xs text-amber-700";p.textContent=message;figure.prepend(p);};
+        try{
+            model=config.type==="mermaid"?layoutMermaid(context,config.source,config.options,aspectRatio,profile):layoutFigure(context,source,config,aspectRatio,profile);
+        }catch(error){warn(t("controls.diagramError",{message:error.message}));return [];}
+        if(config.variant&&!Object.hasOwn(layouts,config.variant))warn(t("controls.unknownDiagram",{variant:config.variant}));
         const requested = config.options?.aspectRatio;
         if (["16:9", "4:3"].includes(requested) && requested !== aspectRatio) {
             const warning = document.createElement("p");

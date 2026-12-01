@@ -1,3 +1,4 @@
+import {boundsOf} from "../preview/diagram-model.js";
 const PPTX_MIME_TYPE = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
 const PPTX_LIBRARY_URL = "https://cdn.jsdelivr.net/npm/pptxgenjs@4.0.1/dist/pptxgen.bundle.js";
 const PPTX_LIBRARY_INTEGRITY = "sha384-qb0Xhi7LLYpvW1HCK6oMrmDLSY9sy7vwm6ZlV6KjtrlL9yg30+YN4neTwnmX+Kp8";
@@ -35,13 +36,18 @@ function addFigureSlide(presentation, figure, pageWidth, pageHeight) {
     const toPoints = value => value * scale * 72;
 
     for (const shape of figure.shapes) {
-        const { lines, fill, stroke, shadow, insetLeft = 0, insetTop = 0, textPadding = 8 } = shape;
+        if(shape.kind==="line"){
+            slide.addShape(presentation.ShapeType.line,{x:x+shape.x*scale,y:y+shape.y*scale,w:shape.width*scale,h:shape.height*scale,
+                flipH:shape.x2<shape.x1,flipV:shape.y2<shape.y1,line:{color:shape.stroke,width:toPoints(1.5),endArrowType:shape.arrow?"triangle":undefined}});
+            continue;
+        }
+        const { lines = [], fill, stroke, shadow, insetLeft = 0, insetTop = 0, textPadding = 8 } = shape;
         slide.addText(lines.join("\n"), {
             x: x + shape.x * scale,
             y: y + shape.y * scale,
             w: shape.width * scale,
             h: shape.height * scale,
-            shape: presentation.ShapeType.rect,
+            shape: presentation.ShapeType[shape.kind || "rect"] || presentation.ShapeType.rect,
             isTextBox: !fill,
             fill: fill ? { color: fill } : undefined,
             line: stroke ? { color: stroke, width: toPoints(Math.min(2, shape.width / 4, shape.height / 4)) } : undefined,
@@ -59,10 +65,7 @@ function addFigureSlide(presentation, figure, pageWidth, pageHeight) {
             wrap: true
         });
     }
-    const left = Math.min(...figure.shapes.map(shape => shape.x));
-    const top = Math.min(...figure.shapes.map(shape => shape.y));
-    const right = Math.max(...figure.shapes.map(shape => shape.x + shape.width));
-    const bottom = Math.max(...figure.shapes.map(shape => shape.y + shape.height));
+    const {left,top,right,bottom}=boundsOf(figure.shapes);
     return { x: x + left * scale, y: y + top * scale, width: (right - left) * scale, height: (bottom - top) * scale };
 }
 
@@ -70,7 +73,7 @@ function groupSlideShapes(xml, bounds) {
     const parser = new DOMParser();
     const slide = parser.parseFromString(xml, "application/xml");
     const tree = slide.getElementsByTagNameNS(PRESENTATION_NS, "spTree")[0];
-    const shapes = Array.from(tree.children).filter(child => child.localName === "sp");
+    const shapes = Array.from(tree.children).filter(child => ["sp","cxnSp","pic","grpSp"].includes(child.localName));
     const shapeIds = Array.from(tree.getElementsByTagNameNS(PRESENTATION_NS, "cNvPr"), node => Number(node.getAttribute("id")));
     const groupId = Math.max(...shapeIds) + 1;
     const [x, y, width, height] = [bounds.x, bounds.y, bounds.width, bounds.height]
