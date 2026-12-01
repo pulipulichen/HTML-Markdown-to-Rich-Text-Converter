@@ -33,7 +33,11 @@ test('previews the agenda and downloads editable grouped shapes', async ({ page 
   const downloadEvent = page.waitForEvent('download');
   await downloadButton.click();
   const download = await downloadEvent;
-  expect(download.suggestedFilename()).toMatch(/^\d{4}-\d{4}-知識獲取篇,文獻探索篇,語意分析篇,學術\.\.\.\.pptx$/);
+  // Chromium can report the generic name "download" for its first blob
+  // download; still require the app's actual download attribute and valid ZIP.
+  const requestedName = await page.locator('a[download][href^="blob:"]').last().getAttribute('download');
+  expect(requestedName).toMatch(/^\d{4}-\d{4}-知識獲取篇,文獻探索篇,語意分析篇,學術\.\.\.\.pptx$/);
+  if (download.suggestedFilename() !== 'download') expect(download.suggestedFilename()).toBe(requestedName);
   const file = await readFile(await download.path());
   const slide = await page.evaluate(async base64 => {
     const archive = await window.JSZip.loadAsync(base64, { base64: true });
@@ -135,7 +139,7 @@ test('demo selection loads only after confirmation and can be repeated', async (
   const input = page.locator('#markdown-input');
   const select = page.locator('#load-default-markdown-btn');
   await input.fill('Keep this text');
-  await expect(select.locator('option')).toHaveCount(9);
+  await expect(select.locator('option')).toHaveCount(11);
   page.once('dialog', dialog => dialog.dismiss());
   await select.selectOption('smartArtCombined');
   await expect(input).toHaveValue('Keep this text');
