@@ -12,9 +12,11 @@ export const PALETTES = {
     purple: ["d9d2e9", "b4a7d6", "8e7cc3", "674ea7", "351c75", "20124d"],
     magenta: ["ead1dc", "d5a6bd", "c27ba0", "a64d79", "741b47", "4c1130"],
     gray: ["f3f3f3", "d9d9d9", "b7b7b7", "999999", "666666", "434343"],
+    // Pale background and foreground shades from AppsScript-Google-Slide-Template-Lib.
+    brown: ["f5ede8", "a5673f", "835232", "613c26", "3f261a", "2e1b13"],
     black: ["efefef", "cccccc", "999999", "666666", "434343", "000000"]
 };
-const ALIASES = { grey: "gray", olive: "green", teal: "cyan", violet: "purple", pink: "magenta", brown: "orange", "red-berry": "dark-red" };
+const ALIASES = { grey: "gray", olive: "green", teal: "cyan", violet: "purple", pink: "magenta", "red-berry": "dark-red" };
 
 function luminance(hex) {
     const channels = hex.match(/../g).map(value => {
@@ -31,24 +33,70 @@ function readable(background, preferred) {
     if (contrast(background, preferred) >= 4.5) return preferred;
     return contrast(background, "000000") >= contrast(background, "ffffff") ? "000000" : "ffffff";
 }
-export function getCardColors(colorOptions, index, count, highlighted) {
-    const raw = typeof colorOptions === "string" ? colorOptions : colorOptions?.palette;
-    const name = typeof raw === "string" ? raw.toLowerCase().trim().replace(/\s+/g, "-") : "blue";
+export const COLOR_PROGRESSIONS = ["light-to-dark", "dark-to-light", "uniform"];
+
+function paletteKey(raw) {
+    const name = typeof raw === "string" ? raw.toLowerCase().trim().replace(/\s+/g, "-") : "";
     const key = Object.hasOwn(ALIASES, name) ? ALIASES[name] : name;
-    const palette = Object.hasOwn(PALETTES, key) ? PALETTES[key] : PALETTES.blue;
-    const [pale, ...shades] = palette;
+    return Object.hasOwn(PALETTES, key) ? key : undefined;
+}
+
+export function normalizePalette(name, fallback) {
+    return paletteKey(name) ?? fallback;
+}
+
+function interpolate(left, right, fraction) {
+    return left.match(/../g).map((channel, i) => {
+        const start = parseInt(channel, 16);
+        const end = parseInt(right.slice(i * 2, i * 2 + 2), 16);
+        return Math.round(start + (end - start) * fraction).toString(16).padStart(2, "0");
+    }).join("");
+}
+
+function shadeAt(shades, index, count, reverse, sequential) {
     const last = shades.length - 1;
-    const step = colorOptions?.sequential === true ? index % shades.length : Math.round(last * Math.min(1, index / Math.max(1, count - 1)));
-    const accent = shades[colorOptions?.reverse === true ? last - step : step];
-    // Preserve the original Apps Script-compatible invert=false convention.
-    const inverted = colorOptions?.invert === false;
-    const fill = highlighted ? "f4cccc" : inverted ? accent : pale;
-    const badgeFill = inverted ? pale : accent;
+    const directedIndex = reverse ? count - index - 1 : index;
+    const step = index % shades.length;
+    const position = sequential ? (reverse ? last - step : step) : count === 1 ? last / 2 : last * directedIndex / (count - 1);
+    if (count <= shades.length || sequential) return shades[Math.round(position)];
+    const start = Math.floor(position);
+    return interpolate(shades[start], shades[Math.ceil(position)], position - start);
+}
+
+export function getTableColors(name) {
+    const [pale, light, , , secondary, primary] = PALETTES[normalizePalette(name, "gray")];
+    const odd = interpolate(pale, "ffffff", .78);
+    const hex = value => "#" + value.toUpperCase();
+    return {
+        borderColor: hex(light),
+        headerBackground: hex(primary),
+        secondaryHeaderBackground: hex(secondary),
+        evenRowBackground: hex(pale),
+        oddRowBackground: hex(odd),
+        headerTextColor: hex(readable(primary, "ffffff")),
+        secondaryHeaderTextColor: hex(readable(secondary, "ffffff")),
+        bodyTextColor: hex(readable(pale, primary))
+    };
+}
+
+export function getCardColors(colorOptions, index, count, highlighted = false, progression = "light-to-dark") {
+    const raw = typeof colorOptions === "string" ? colorOptions : colorOptions?.palette;
+    const palette = PALETTES[normalizePalette(raw, "blue")];
+    const [pale, ...accents] = palette;
+    const reverse = colorOptions?.reverse ?? (progression === "dark-to-light");
+    const sequential = colorOptions?.sequential === true;
+    const uniform = progression === "uniform" && !sequential && colorOptions?.reverse === undefined;
+    const accent = uniform ? accents[2] : shadeAt(accents, index, count, reverse, sequential);
+    // An explicit invert retains the Apps Script board's established fill/accent convention.
+    const fill = highlighted ? "f4cccc" : colorOptions?.invert === true ? pale
+        : colorOptions?.invert === false ? accent
+        : uniform ? palette[2] : shadeAt(palette, index, count, reverse, sequential);
+    const badgeFill = colorOptions?.invert === false ? pale : accent;
     return {
         stroke: accent,
         fill,
-        textColor: readable(fill, inverted && !highlighted ? pale : accent),
+        textColor: readable(fill, accent),
         badgeFill,
-        badgeColor: readable(badgeFill, inverted ? accent : "ffffff")
+        badgeColor: readable(badgeFill, "ffffff")
     };
 }

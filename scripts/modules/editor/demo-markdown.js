@@ -19,6 +19,10 @@ export const MARKDOWN_DEMOS = [
     { id: "timeline", category: "smartart", keywords: "milestones events", content: "::: smartart:timeline\n- January\n  - Research\n- March\n  - Publish\n:::" },
     { id: "pyramid", category: "smartart", keywords: "levels layers", content: "::: smartart:pyramid\n- Wisdom\n- Knowledge\n- Data\n:::" },
     { id: "funnel", category: "smartart", keywords: "stages filter", content: "::: smartart:funnel\n- Collect\n- Screen\n- Include\n:::" },
+    { id: "sharedAppearance", category: "smartart", keywords: "color progression appearance 色階 色盤", content:
+        '| Stage | Result |\n| --- | --- |\n| Collect | All sources |\n| Screen | Relevant sources |\n| Include | Final selection |\n\n' +
+        '::: smartart:funnel\n- Collect\n- Screen\n- Include\n:::\n\n' +
+        '::: smartart:funnel {"color":"yellow","width":"75%","colorProgression":"dark-to-light"}\n- Collect\n- Screen\n- Include\n:::' },
     { id: "cycle", category: "smartart", keywords: "PDCA loop", content: "::: smartart:cycle\n- Plan\n- Do\n- Check\n- Act\n:::" },
     { id: "radial", category: "smartart", keywords: "hub concept", content: "::: smartart:radial\n- Research\n  - Search\n  - Analyze\n  - Verify\n:::" },
     { id: "hierarchy", category: "smartart", keywords: "tree organization", content: "::: smartart:hierarchy\n- Research\n  - Methods\n    - Interviews\n    - Survey\n  - Results\n:::" },

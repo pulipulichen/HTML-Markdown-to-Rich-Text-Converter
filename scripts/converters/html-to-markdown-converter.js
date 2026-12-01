@@ -1,95 +1,13 @@
-const TABLE_STYLE_THEMES = {
-    gray: {
-        borderColor: "#B8C0C8",
-        headerBackground: "#465362",
-        secondaryHeaderBackground: "#687586",
-        evenRowBackground: "#E9EDF1",
-        oddRowBackground: "#FAFBFC",
-        headerTextColor: "#FFFFFF",
-        secondaryHeaderTextColor: "#FFFFFF",
-        bodyTextColor: "#27313B"
-    },
-    blue: {
-        borderColor: "#B9C9D6",
-        headerBackground: "#244E73",
-        secondaryHeaderBackground: "#3F6F99",
-        evenRowBackground: "#E8F0F6",
-        oddRowBackground: "#F7F9FB",
-        headerTextColor: "#FFFFFF",
-        secondaryHeaderTextColor: "#FFFFFF",
-        bodyTextColor: "#243746"
-    },
-    yellow: {
-        borderColor: "#D2BE8B",
-        headerBackground: "#8A631D",
-        secondaryHeaderBackground: "#B68422",
-        evenRowBackground: "#F5EACD",
-        oddRowBackground: "#FFFDF8",
-        headerTextColor: "#FFFFFF",
-        secondaryHeaderTextColor: "#FFFFFF",
-        bodyTextColor: "#332E27"
-    },
-    red: {
-        borderColor: "#D2B4B9",
-        headerBackground: "#8E2F3F",
-        secondaryHeaderBackground: "#A44652",
-        evenRowBackground: "#F3E5E7",
-        oddRowBackground: "#FCF9F9",
-        headerTextColor: "#FFFFFF",
-        secondaryHeaderTextColor: "#FFFFFF",
-        bodyTextColor: "#3B2B2E"
-    },
-    green: {
-        borderColor: "#B8CBC3",
-        headerBackground: "#2F5D50",
-        secondaryHeaderBackground: "#4F776B",
-        evenRowBackground: "#E5EFEA",
-        oddRowBackground: "#FAFCFB",
-        headerTextColor: "#FFFFFF",
-        secondaryHeaderTextColor: "#FFFFFF",
-        bodyTextColor: "#24352F"
-    },
-    purple: {
-        borderColor: "#CFC4D9",
-        headerBackground: "#5B4778",
-        secondaryHeaderBackground: "#76658E",
-        evenRowBackground: "#EEE8F3",
-        oddRowBackground: "#F5F2F8",
-        headerTextColor: "#FFFFFF",
-        secondaryHeaderTextColor: "#FFFFFF",
-        bodyTextColor: "#3F3250"
-    },
-    brown: {
-        borderColor: "#CDBEB4",
-        headerBackground: "#6B4A3A",
-        secondaryHeaderBackground: "#85614E",
-        evenRowBackground: "#EEE6E0",
-        oddRowBackground: "#FBF9F7",
-        headerTextColor: "#FFFFFF",
-        secondaryHeaderTextColor: "#FFFFFF",
-        bodyTextColor: "#382F2A"
-    }
-};
-const DEFAULT_TABLE_STYLE_THEME = "gray";
-let currentTableStyleTheme = DEFAULT_TABLE_STYLE_THEME;
+let currentTableStyle;
 const DEFAULT_PREVIEW_FONT_FACE = "Microsoft JhengHei, Arial";
 let currentPreviewFontFace = DEFAULT_PREVIEW_FONT_FACE;
 
-function normalizeTableStyleTheme(theme) {
-    return Object.hasOwn(TABLE_STYLE_THEMES, theme) ? theme : DEFAULT_TABLE_STYLE_THEME;
-}
-
-function getTableStyleTheme() {
-    return currentTableStyleTheme;
-}
-
 function setTableStyleTheme(theme) {
-    currentTableStyleTheme = normalizeTableStyleTheme(theme);
-    return currentTableStyleTheme;
+    currentTableStyle = theme;
 }
 
 function getActiveTableStyle() {
-    return TABLE_STYLE_THEMES[getTableStyleTheme()];
+    return currentTableStyle;
 }
 
 function getPreviewFontFace() {
@@ -101,7 +19,6 @@ function setPreviewFontFace(fontFace) {
     return currentPreviewFontFace;
 }
 
-window.getTableStyleTheme = getTableStyleTheme;
 window.setTableStyleTheme = setTableStyleTheme;
 window.getPreviewFontFace = getPreviewFontFace;
 window.setPreviewFontFace = setPreviewFontFace;

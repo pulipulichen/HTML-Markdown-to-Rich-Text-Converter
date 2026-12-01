@@ -76,6 +76,9 @@ function updatePreview(
         applySlideTextStyles(previewArea, slideTableOptions);
     } else {
         resetSlideTextStyles(previewArea);
+        if (slideTableOptions?.applyTableColorsToText) {
+            applyPaletteToText(previewArea);
+        }
     }
 
     applyHeadingKeepWithNextStyles(previewArea);
@@ -224,24 +227,36 @@ function normalizeTopHeadingLevel(level) {
 }
 
 function applyRichTextFormat(container, richTextFormat, slideTableOptions = DEFAULT_SLIDE_TABLE_OPTIONS) {
-    if (richTextFormat === "plain") {
-        applyPlainTableStyles(container);
-        return;
-    }
-
     if (OutputProfiles.isSlide(richTextFormat)) {
         applySlideTableStyles(container, slideTableOptions);
         return;
     }
 
-    if (richTextFormat === "gmail-printable") {
+    if (richTextFormat === "plain" && !slideTableOptions.palette) {
+        applyPlainTableStyles(container);
+    } else {
         applyWordTableStyles(container);
         applyPlainCodeBlockTableStyles(container);
-        return;
     }
 
-    applyWordTableStyles(container);
-    applyPlainCodeBlockTableStyles(container);
+    const { tableWidth, tableHeight } = slideTableOptions;
+    for (const table of container.querySelectorAll("table:not([data-code-block-table])")) {
+        if (tableWidth === "auto") {
+            table.removeAttribute("width");
+            table.style.width = "auto";
+        } else if (typeof tableWidth === "number") {
+            const width = (tableWidth * 100) + "%";
+            table.setAttribute("width", width);
+            table.style.width = width;
+        }
+        if (tableHeight === "auto") {
+            table.removeAttribute("height");
+        } else if (typeof tableHeight === "number") {
+            const height = resolveSlideTableSizePx(tableHeight, richTextFormat, "Height");
+            table.setAttribute("height", height);
+            table.style.height = height + "px";
+        }
+    }
 }
 
 function normalizeSlideHeaderType(headerType) {
@@ -257,30 +272,12 @@ function normalizeSlideFontSize(fontSize, defaultSize = DEFAULT_SLIDE_TABLE_FONT
     return ["12", "14", "16", "18", "20", "22", "24"].includes(value) ? value : defaultSize;
 }
 
-function normalizeSlideTableWidth(tableWidth) {
-    if (tableWidth === "auto" || ["full", "half"].includes(tableWidth)) {
-        return tableWidth;
-    }
-
-    return DEFAULT_SLIDE_TABLE_WIDTH;
-}
-
-function resolveSlideTableWidthPx(tableWidth, profile) {
-    const normalizedWidth = normalizeSlideTableWidth(tableWidth);
-    return normalizedWidth === "auto" ? null : (OutputProfiles.profiles[profile]?.tableWidth || OutputProfiles.forAspect().tableWidth)[normalizedWidth];
-}
-
-function normalizeSlideTableHeight(tableHeight) {
-    if (tableHeight === "auto" || ["full", "half"].includes(tableHeight)) {
-        return tableHeight;
-    }
-
-    return DEFAULT_SLIDE_TABLE_HEIGHT;
-}
-
-function resolveSlideTableHeightPx(tableHeight, profile) {
-    const normalizedHeight = normalizeSlideTableHeight(tableHeight);
-    return normalizedHeight === "auto" ? null : (OutputProfiles.profiles[profile]?.tableHeight || OutputProfiles.forAspect().tableHeight)[normalizedHeight];
+function resolveSlideTableSizePx(value, profile, axis) {
+    if (value === "auto") return null;
+    const sizes = (OutputProfiles.profiles[profile]?.mode === "slide"
+        ? OutputProfiles.profiles[profile] : OutputProfiles.forAspect())["table" + axis];
+    if (typeof value === "number") return String(Math.round(Number(sizes.full) * value));
+    return sizes[value === "half" ? "half" : "full"];
 }
 
 function getSlideHeaderRole(rowIndex, cellIndex, headerType) {
@@ -327,10 +324,6 @@ function applySlideTextStyles(container, options = DEFAULT_SLIDE_TABLE_OPTIONS) 
         options?.textFontSize ?? options?.fontSize,
         DEFAULT_SLIDE_TEXT_FONT_SIZE
     );
-    const applyTableColorsToText = Boolean(options?.applyTableColorsToText);
-    const tableStyle = getActiveTableStyle();
-    const bodyTextColor = tableStyle.bodyTextColor;
-    const emphasisColor = tableStyle.headerBackground;
     const listItemMarginBottom = `${Number(textFontSize) * 0.5}pt`;
 
     container.style.fontSize = `${textFontSize}pt`;
@@ -346,10 +339,6 @@ function applySlideTextStyles(container, options = DEFAULT_SLIDE_TABLE_OPTIONS) 
         }
 
         element.style.fontSize = `${textFontSize}pt`;
-
-        if (applyTableColorsToText) {
-            element.style.color = bodyTextColor;
-        }
     });
 
     Array.from(container.querySelectorAll("li")).forEach(listItem => {
@@ -360,10 +349,14 @@ function applySlideTextStyles(container, options = DEFAULT_SLIDE_TABLE_OPTIONS) 
         listItem.style.marginBottom = listItemMarginBottom;
     });
 
-    if (!applyTableColorsToText) {
-        return;
+    if (options?.applyTableColorsToText) {
+        applyPaletteToText(container, textFontSize);
     }
+}
 
+function applyPaletteToText(container, textFontSize) {
+    const { bodyTextColor, headerBackground: emphasisColor } = getActiveTableStyle();
+    const fontSizeStyle = textFontSize ? `font-size: ${textFontSize}pt; ` : "";
     Array.from(container.querySelectorAll("strong, b")).forEach(boldElement => {
         if (!isOutsideSlideTable(boldElement)) {
             return;
@@ -377,7 +370,7 @@ function applySlideTextStyles(container, options = DEFAULT_SLIDE_TABLE_OPTIONS) 
         }
 
         const content = boldElement.innerHTML;
-        boldElement.innerHTML = `<font data-slide-emphasis="true" color="${emphasisColor}" face="${getPreviewFontFace()}" style="font-size: ${textFontSize}pt; font-weight: bold;">${content}</font>`;
+        boldElement.innerHTML = `<font data-slide-emphasis="true" color="${emphasisColor}" face="${getPreviewFontFace()}" style="${fontSizeStyle}font-weight: bold;">${content}</font>`;
     });
 
     Array.from(container.querySelectorAll("p, li, h1, h2, h3, h4, h5, h6")).forEach(element => {
@@ -385,12 +378,13 @@ function applySlideTextStyles(container, options = DEFAULT_SLIDE_TABLE_OPTIONS) 
             return;
         }
 
+        element.style.color = bodyTextColor;
         if (element.querySelector(":scope > font[data-slide-body-text='true']")) {
             return;
         }
 
         const content = element.innerHTML;
-        element.innerHTML = `<font data-slide-body-text="true" color="${bodyTextColor}" face="${getPreviewFontFace()}" style="font-size: ${textFontSize}pt">${content}</font>`;
+        element.innerHTML = `<font data-slide-body-text="true" color="${bodyTextColor}" face="${getPreviewFontFace()}" style="${fontSizeStyle}">${content}</font>`;
     });
 }
 
@@ -652,10 +646,10 @@ function applySlideTableStyles(container, options = DEFAULT_SLIDE_TABLE_OPTIONS)
         options?.tableFontSize ?? options?.fontSize,
         DEFAULT_SLIDE_TABLE_FONT_SIZE
     );
-    const tableWidthKey = normalizeSlideTableWidth(options?.tableWidth);
-    const tableWidthPx = resolveSlideTableWidthPx(tableWidthKey, options?.profile);
-    const tableHeightKey = normalizeSlideTableHeight(options?.tableHeight);
-    const tableHeightPx = resolveSlideTableHeightPx(tableHeightKey, options?.profile);
+    const tableWidthKey = options?.tableWidth ?? "full";
+    const tableHeightKey = options?.tableHeight ?? "full";
+    const tableWidthPx = resolveSlideTableSizePx(tableWidthKey, options?.profile, "Width");
+    const tableHeightPx = resolveSlideTableSizePx(tableHeightKey, options?.profile, "Height");
     const secondaryHeaderBackground = tableStyle.secondaryHeaderBackground || tableStyle.headerBackground;
     const secondaryHeaderTextColor = tableStyle.secondaryHeaderTextColor || tableStyle.headerTextColor;
 

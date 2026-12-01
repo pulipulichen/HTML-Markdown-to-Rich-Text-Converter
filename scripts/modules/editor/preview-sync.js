@@ -15,8 +15,7 @@ export function createEditorSync({
     slideTextFontSizeSelect,
     slideApplyTableColorsToTextCheckbox,
     slideHeaderTypeSelect,
-    slideTableWidthSelect,
-    slideTableHeightSelect,
+    getAppearance,
     paragraphLineHeightSelect,
     messageBox,
     t
@@ -34,6 +33,8 @@ export function createEditorSync({
         const richTextFormat = richTextFormatSelect.value;
         const isSlideFormat = OutputProfiles.isSlide(richTextFormat);
 
+        const appearance = getAppearance();
+        const profile = OutputProfiles.profiles[richTextFormat];
         updatePreview(
             markdownInput,
             previewArea,
@@ -51,21 +52,20 @@ export function createEditorSync({
                 textFontSize: slideTextFontSizeSelect?.value ?? "20",
                 applyTableColorsToText: slideApplyTableColorsToTextCheckbox?.checked ?? false,
                 lineHeight: slideLineHeightSelect?.value ?? "1.15",
-                tableWidth: slideTableWidthSelect?.value ?? "full",
-                tableHeight: slideTableHeightSelect?.value ?? "full",
+                tableWidth: appearance.width,
+                tableHeight: appearance.height,
+                palette: appearance.palette,
                 profile: richTextFormat
             }
         );
-        const size = axis => {
-            const value = document.getElementById("smartart-" + axis)?.value;
-            return value === "auto" ? undefined : value?.endsWith("%") ? value : Number(value);
-        };
         const revision = ++previewRevision;
         const result = renderSmartArtFigures(previewArea, {
-            ...(isSlideFormat ? OutputProfiles.profiles[richTextFormat] : {}),
-            figureWidth: size("width"),
-            figureHeight: size("height"),
-            figureColor: document.getElementById("smartart-color").value
+            ...profile,
+            figureWidth: appearance.width ?? profile.figureWidth,
+            figureHeight: appearance.height ?? profile.figureHeight,
+            figureColor: appearance.palette || OutputProfiles.defaultPalette,
+            figureProgression: appearance.progression,
+            figureFontSize: appearance.fontSize
         }, t);
         if (result instanceof Promise) {
             setFigures([], true);

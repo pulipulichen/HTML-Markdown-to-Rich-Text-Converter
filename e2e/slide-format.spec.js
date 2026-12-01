@@ -27,18 +27,18 @@ test('applies slide table width, zebra striping, padding, and centered headers',
   await expect(previewTable).toHaveAttribute('data-slide-table', 'true');
   await expect(previewTable).toHaveAttribute('data-slide-table-width', 'full');
   await expect(previewTable).toHaveAttribute('style', /width:\s*960px/);
-  await expect(previewTable).toHaveAttribute('bordercolor', '#B8C0C8');
+  await expect(previewTable).toHaveAttribute('bordercolor', '#D9D9D9');
 
   const headerRow = previewTable.locator('tr').nth(0);
-  await expect(headerRow).toHaveAttribute('bgcolor', '#465362');
+  await expect(headerRow).toHaveAttribute('bgcolor', '#434343');
   await expect(headerRow.locator('td, th').nth(0)).toHaveAttribute('align', 'center');
   await expect(headerRow.locator('td, th').nth(0)).toHaveAttribute('valign', 'middle');
   await expect(headerRow.locator('td, th').nth(1)).toHaveAttribute('align', 'center');
   await expect(headerRow.locator('td, th').nth(1)).toHaveAttribute('valign', 'middle');
 
-  await expect(previewTable.locator('tr').nth(1)).toHaveAttribute('bgcolor', '#FAFBFC');
-  await expect(previewTable.locator('tr').nth(2)).toHaveAttribute('bgcolor', '#E9EDF1');
-  await expect(previewTable.locator('tr').nth(3)).toHaveAttribute('bgcolor', '#FAFBFC');
+  await expect(previewTable.locator('tr').nth(1)).toHaveAttribute('bgcolor', '#FCFCFC');
+  await expect(previewTable.locator('tr').nth(2)).toHaveAttribute('bgcolor', '#F3F3F3');
+  await expect(previewTable.locator('tr').nth(3)).toHaveAttribute('bgcolor', '#FCFCFC');
 
   const bodyCell = previewTable.locator('tr').nth(1).locator('td, th').nth(1);
   await expect(bodyCell).toHaveAttribute('align', 'center');
@@ -49,7 +49,7 @@ test('applies slide table width, zebra striping, padding, and centered headers',
   await expect(bodyCell).toHaveCSS('padding', '2px');
 
   const firstColumnBodyCell = previewTable.locator('tr').nth(1).locator('td, th').nth(0);
-  await expect(firstColumnBodyCell).toHaveAttribute('bgcolor', '#465362');
+  await expect(firstColumnBodyCell).toHaveAttribute('bgcolor', '#434343');
   await expect(firstColumnBodyCell).toHaveAttribute('align', 'center');
   await expect(firstColumnBodyCell).toHaveAttribute('valign', 'middle');
   await expect(firstColumnBodyCell).toHaveCSS('white-space', 'nowrap');
@@ -108,7 +108,7 @@ test('applies slide table width full, half, and auto options', async ({ page }) 
 
   await page.locator('#sop-settings-btn').click();
   await page.locator('#rich-text-format').selectOption('slide-16-9');
-  await expect(page.locator('#slide-table-width')).toHaveValue('full');
+  await expect(page.locator('#appearance-width')).toHaveValue('');
   await page.locator('#sop-settings-close-btn').click();
 
   await input.fill(TABLE_MARKDOWN);
@@ -116,15 +116,17 @@ test('applies slide table width full, half, and auto options', async ({ page }) 
   await expect(previewTable).toHaveAttribute('data-slide-table-width', 'full');
 
   await page.locator('#sop-settings-btn').click();
-  await page.locator('#slide-table-width').selectOption('half');
+  await page.locator('#appearance-width').fill('50%');
+  await page.locator('#appearance-width').press('Tab');
   await page.locator('#sop-settings-close-btn').click();
 
-  await expect(previewTable).toHaveAttribute('width', '450');
-  await expect(previewTable).toHaveAttribute('data-slide-table-width', 'half');
-  await expect(previewTable).toHaveAttribute('style', /width:\s*450px/);
+  await expect(previewTable).toHaveAttribute('width', '480');
+  await expect(previewTable).toHaveAttribute('data-slide-table-width', '0.5');
+  await expect(previewTable).toHaveAttribute('style', /width:\s*480px/);
 
   await page.locator('#sop-settings-btn').click();
-  await page.locator('#slide-table-width').selectOption('auto');
+  await page.locator('#appearance-width').fill('auto');
+  await page.locator('#appearance-width').press('Tab');
   await page.locator('#sop-settings-close-btn').click();
 
   await expect(previewTable).toHaveAttribute('data-slide-table-width', 'auto');
@@ -147,7 +149,7 @@ test('applies slide table height full, half, and auto options', async ({ page })
 
   await page.locator('#sop-settings-btn').click();
   await page.locator('#rich-text-format').selectOption('slide-16-9');
-  await expect(page.locator('#slide-table-height')).toHaveValue('full');
+  await expect(page.locator('#appearance-height')).toHaveValue('');
   await page.locator('#sop-settings-close-btn').click();
 
   await input.fill(TABLE_MARKDOWN);
@@ -159,16 +161,18 @@ test('applies slide table height full, half, and auto options', async ({ page })
   await expect(previewTable.locator('tr').nth(1)).toHaveAttribute('height', '131');
 
   await page.locator('#sop-settings-btn').click();
-  await page.locator('#slide-table-height').selectOption('half');
+  await page.locator('#appearance-height').fill('50%');
+  await page.locator('#appearance-height').press('Tab');
   await page.locator('#sop-settings-close-btn').click();
 
   await expect(previewTable).toHaveAttribute('height', '210');
-  await expect(previewTable).toHaveAttribute('data-slide-table-height', 'half');
+  await expect(previewTable).toHaveAttribute('data-slide-table-height', '0.5');
   await expect(previewTable).toHaveAttribute('style', /height:\s*210px/);
   await expect(previewTable.locator('tr').nth(0)).toHaveAttribute('height', '27');
 
   await page.locator('#sop-settings-btn').click();
-  await page.locator('#slide-table-height').selectOption('auto');
+  await page.locator('#appearance-height').fill('auto');
+  await page.locator('#appearance-height').press('Tab');
   await page.locator('#sop-settings-close-btn').click();
 
   await expect(previewTable).toHaveAttribute('data-slide-table-height', 'auto');
@@ -201,19 +205,19 @@ test('applies slide header type primary and secondary colors', async ({ page }) 
   const secondRowFirstCell = previewTable.locator('tr').nth(1).locator('td, th').nth(0);
   const secondRowSecondCell = previewTable.locator('tr').nth(1).locator('td, th').nth(1);
 
-  await expect(firstRowFirstCell).toHaveAttribute('bgcolor', '#465362');
-  await expect(firstRowSecondCell).toHaveAttribute('bgcolor', '#687586');
+  await expect(firstRowFirstCell).toHaveAttribute('bgcolor', '#434343');
+  await expect(firstRowSecondCell).toHaveAttribute('bgcolor', '#666666');
   await expect(firstRowSecondCell).toHaveAttribute('align', 'center');
-  await expect(secondRowFirstCell).toHaveAttribute('bgcolor', '#465362');
+  await expect(secondRowFirstCell).toHaveAttribute('bgcolor', '#434343');
   await expect(secondRowFirstCell).toHaveAttribute('align', 'center');
-  await expect(secondRowSecondCell).toHaveAttribute('bgcolor', '#FAFBFC');
+  await expect(secondRowSecondCell).toHaveAttribute('bgcolor', '#FCFCFC');
 
   await page.locator('#sop-settings-btn').click();
   await page.locator('#slide-header-type').selectOption('row-primary');
   await page.locator('#sop-settings-close-btn').click();
 
-  await expect(previewTable.locator('tr').nth(0).locator('td, th').nth(1)).toHaveAttribute('bgcolor', '#465362');
-  await expect(previewTable.locator('tr').nth(1).locator('td, th').nth(0)).toHaveAttribute('bgcolor', '#687586');
+  await expect(previewTable.locator('tr').nth(0).locator('td, th').nth(1)).toHaveAttribute('bgcolor', '#434343');
+  await expect(previewTable.locator('tr').nth(1).locator('td, th').nth(0)).toHaveAttribute('bgcolor', '#666666');
   await expect(previewTable.locator('tr').nth(1).locator('td, th').nth(0)).toHaveAttribute('align', 'center');
 });
 
@@ -281,9 +285,9 @@ test('applies table colors to non-table text and bold emphasis when enabled', as
   await input.fill('Normal text with **bold text**.\n\n- List **item**');
 
   const paragraphFont = preview.locator('p font[data-slide-body-text="true"]').first();
-  await expect(paragraphFont).toHaveAttribute('color', '#27313B');
-  await expect(preview.locator('p strong font[data-slide-emphasis="true"]').first()).toHaveAttribute('color', '#465362');
-  await expect(preview.locator('li strong font[data-slide-emphasis="true"]').first()).toHaveAttribute('color', '#465362');
+  await expect(paragraphFont).toHaveAttribute('color', '#434343');
+  await expect(preview.locator('p strong font[data-slide-emphasis="true"]').first()).toHaveAttribute('color', '#434343');
+  await expect(preview.locator('li strong font[data-slide-emphasis="true"]').first()).toHaveAttribute('color', '#434343');
 });
 
 test('keeps slide format and slide settings after reload', async ({ page }) => {
@@ -296,8 +300,10 @@ test('keeps slide format and slide settings after reload', async ({ page }) => {
   await page.locator('#slide-text-font-size').selectOption('22');
   await page.locator('#slide-apply-table-colors-to-text').check();
   await page.locator('#slide-line-height').selectOption('1');
-  await page.locator('#slide-table-width').selectOption('half');
-  await page.locator('#slide-table-height').selectOption('auto');
+  await page.locator('#appearance-width').fill('50%');
+  await page.locator('#appearance-width').press('Tab');
+  await page.locator('#appearance-height').fill('auto');
+  await page.locator('#appearance-height').press('Tab');
   await page.locator('#sop-settings-close-btn').click();
 
   await expect
@@ -319,10 +325,10 @@ test('keeps slide format and slide settings after reload', async ({ page }) => {
     .poll(async () => page.evaluate(() => localStorage.getItem('slide_line_height')))
     .toBe('1');
   await expect
-    .poll(async () => page.evaluate(() => localStorage.getItem('slide_table_width')))
-    .toBe('half');
+    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('render_appearance')).width))
+    .toBe('50%');
   await expect
-    .poll(async () => page.evaluate(() => localStorage.getItem('slide_table_height')))
+    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('render_appearance')).height))
     .toBe('auto');
 
   await page.reload();
@@ -334,8 +340,8 @@ test('keeps slide format and slide settings after reload', async ({ page }) => {
   await expect(page.locator('#slide-text-font-size')).toHaveValue('22');
   await expect(page.locator('#slide-apply-table-colors-to-text')).toBeChecked();
   await expect(page.locator('#slide-line-height')).toHaveValue('1');
-  await expect(page.locator('#slide-table-width')).toHaveValue('half');
-  await expect(page.locator('#slide-table-height')).toHaveValue('auto');
+  await expect(page.locator('#appearance-width')).toHaveValue('50%');
+  await expect(page.locator('#appearance-height')).toHaveValue('auto');
   await expect(page.locator('#render-settings-slide-section')).not.toHaveClass(/hidden/);
   await expect(page.locator('#render-settings-document-section')).toHaveClass(/hidden/);
 });

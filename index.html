@@ -269,83 +269,106 @@
                 <p id="gmail-printable-hint" class="text-xs text-gray-500 hidden" data-i18n="controls.gmailPrintableHint">Converts Gmail Print pages into archive Markdown.</p>
 
                 <fieldset class="rounded border border-gray-200 p-3 space-y-2">
-                    <legend class="px-1 text-sm font-semibold" data-i18n="controls.diagramSettings">Diagram defaults</legend>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        <label class="flex flex-col gap-2 text-sm text-gray-700">
-                            <span data-i18n="controls.diagramColor">Google Slides palette</span>
-                            <select id="smartart-color" class="border border-gray-300 rounded px-3 py-2"></select>
+                    <legend class="px-1 text-sm font-semibold" data-i18n="controls.appearanceSettings">Appearance</legend>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <label class="flex min-w-0 flex-col gap-2 text-sm text-gray-700">
+                            <span id="appearance-palette-label" data-i18n="controls.appearancePalette">Color Palette</span>
+                            <select id="appearance-palette" aria-labelledby="appearance-palette-label" class="border border-gray-300 rounded px-3 py-2 bg-white text-gray-700">
+                                <option value="" data-i18n="controls.appearanceProfileDefault">Profile default</option>
+                            </select>
+                            <span id="appearance-swatches" class="flex gap-1" aria-hidden="true"></span>
                         </label>
-                        <label class="flex flex-col gap-2 text-sm text-gray-700">
-                            <span data-i18n="controls.smartArtWidth">Diagram width</span>
-                            <input id="smartart-width" list="smartart-size-options" value="100%" class="border border-gray-300 rounded px-3 py-2" />
+                        <label class="flex min-w-0 flex-col gap-2 text-sm text-gray-700">
+                            <span data-i18n="controls.appearanceWidth">Width</span>
+                            <input id="appearance-width" list="appearance-sizes" placeholder="Profile default" data-i18n-attr="placeholder:controls.appearanceProfileDefault" class="min-w-0 border border-gray-300 rounded px-3 py-2">
                         </label>
-                        <label class="flex flex-col gap-2 text-sm text-gray-700">
-                            <span data-i18n="controls.smartArtHeight">Diagram height</span>
-                            <input id="smartart-height" list="smartart-size-options" value="auto" class="border border-gray-300 rounded px-3 py-2" />
+                        <label class="flex min-w-0 flex-col gap-2 text-sm text-gray-700">
+                            <span data-i18n="controls.appearanceHeight">Height</span>
+                            <input id="appearance-height" list="appearance-sizes" placeholder="Profile default" data-i18n-attr="placeholder:controls.appearanceProfileDefault" class="min-w-0 border border-gray-300 rounded px-3 py-2">
                         </label>
-                        <datalist id="smartart-size-options"><option value="100%"></option><option value="50%"></option><option value="auto"></option></datalist>
                     </div>
-                    <p class="text-xs text-gray-600" data-i18n="controls.diagramDefaultsHint"></p>
-                    <button id="smartart-reset" type="button" class="text-sm text-blue-700" data-i18n="controls.resetDiagram">Reset diagram defaults</button>
+                    <datalist id="appearance-sizes">
+                        <option value="100%"></option>
+                        <option value="75%"></option>
+                        <option value="50%"></option>
+                        <option value="auto" data-i18n="controls.appearanceAuto">Auto</option>
+                    </datalist>
+                    <p class="text-xs text-gray-600" data-i18n="controls.appearanceHint"></p>
+                    <p id="appearance-migration-notice" hidden class="text-xs text-amber-800" data-i18n="controls.appearanceMigration"></p>
+                    <button id="appearance-reset" type="button" class="text-sm text-blue-700" data-i18n="controls.appearanceReset">Reset appearance and SmartArt</button>
                 </fieldset>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4">
-                    <label class="flex flex-col gap-2 text-sm text-gray-700">
-                        <span data-i18n="controls.previewFont">Font</span>
-                        <select id="preview-font" class="border border-gray-300 rounded px-3 py-2 bg-white text-gray-700">
-                            <option value="microsoft-jhenghei" selected data-i18n="controls.previewFontMicrosoftJhengHei">Microsoft JhengHei</option>
-                            <option value="noto-sans-tc" data-i18n="controls.previewFontNotoSansTc">Noto Sans TC</option>
-                        </select>
-                    </label>
-
-                    <div id="render-settings-table-style-section" class="contents">
+                <fieldset class="rounded border border-gray-200 p-3 space-y-2">
+                    <legend class="px-1 text-sm font-semibold" data-i18n="controls.typographySettings">Typography</legend>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <label class="flex flex-col gap-2 text-sm text-gray-700">
-                            <span data-i18n="controls.tableStyle">Table Style</span>
-                            <select id="table-style" class="border border-gray-300 rounded px-3 py-2 bg-white text-gray-700">
-                                <option value="gray" data-i18n="controls.tableStyleGray">Gray</option>
-                                <option value="blue" data-i18n="controls.tableStyleBlue">Blue</option>
-                                <option value="yellow" data-i18n="controls.tableStyleYellow">Yellow</option>
-                                <option value="red" data-i18n="controls.tableStyleRed">Red</option>
-                                <option value="green" data-i18n="controls.tableStyleGreen">Green</option>
-                                <option value="purple" data-i18n="controls.tableStylePurple">Purple</option>
-                                <option value="brown" data-i18n="controls.tableStyleBrown">Brown</option>
+                            <span data-i18n="controls.previewFont">Font</span>
+                            <select id="preview-font" class="border border-gray-300 rounded px-3 py-2 bg-white text-gray-700">
+                                <option value="microsoft-jhenghei" selected data-i18n="controls.previewFontMicrosoftJhengHei">Microsoft JhengHei</option>
+                                <option value="noto-sans-tc" data-i18n="controls.previewFontNotoSansTc">Noto Sans TC</option>
                             </select>
                         </label>
-                    </div>
-
-                    <div id="render-settings-document-section" class="contents">
-                        <div class="flex flex-col gap-2 text-sm text-gray-700">
-                            <label class="flex flex-col gap-2">
-                                <span data-i18n="editor.topHeadingLevel">Top Heading Level</span>
-                                <select id="top-heading-level" class="border border-gray-300 rounded px-3 py-2 bg-white text-gray-700">
-                                    <option value="1">h1</option>
-                                    <option value="2" selected>h2</option>
-                                    <option value="3">h3</option>
-                                    <option value="4">h4</option>
-                                    <option value="5">h5</option>
-                                    <option value="6">h6</option>
+                        <div id="render-settings-document-section" class="contents">
+                            <label class="flex flex-col gap-2 text-sm text-gray-700">
+                                <span data-i18n="controls.paragraphLineHeight">Paragraph Line Height</span>
+                                <select id="paragraph-line-height" class="border border-gray-300 rounded px-3 py-2 bg-white text-gray-700">
+                                    <option value="1">1</option>
+                                    <option value="1.15">1.15</option>
+                                    <option value="1.5" selected>1.5</option>
                                 </select>
                             </label>
-                            <p id="sop-top-heading-hint" class="text-xs text-gray-500" data-i18n="controls.sopTopHeadingHint">For SOP manuals, h2 is recommended as the top heading level.</p>
                         </div>
-                        <label class="flex flex-col gap-2 text-sm text-gray-700">
-                            <span data-i18n="controls.paragraphLineHeight">Paragraph Line Height</span>
-                            <select id="paragraph-line-height" class="border border-gray-300 rounded px-3 py-2 bg-white text-gray-700">
-                                <option value="1">1</option>
-                                <option value="1.15">1.15</option>
-                                <option value="1.5" selected>1.5</option>
+                        <div id="render-settings-slide-section" class="contents hidden">
+                            <label class="flex flex-col gap-2 text-sm text-gray-700">
+                                <span data-i18n="controls.slideTextFontSize">Text Font Size</span>
+                                <select id="slide-text-font-size" class="border border-gray-300 rounded px-3 py-2 bg-white text-gray-700">
+                                    <option value="12">12</option>
+                                    <option value="14">14</option>
+                                    <option value="16">16</option>
+                                    <option value="18">18</option>
+                                    <option value="20" selected>20</option>
+                                    <option value="22">22</option>
+                                    <option value="24">24</option>
+                                </select>
+                            </label>
+                            <label class="flex flex-col gap-2 text-sm text-gray-700">
+                                <span data-i18n="controls.paragraphLineHeight">Paragraph Line Height</span>
+                                <select id="slide-line-height" class="border border-gray-300 rounded px-3 py-2 bg-white text-gray-700">
+                                    <option value="1">1</option>
+                                    <option value="1.15" selected>1.15</option>
+                                    <option value="1.5">1.5</option>
+                                </select>
+                            </label>
+                        </div>
+                    </div>
+                </fieldset>
+                <fieldset class="rounded border border-gray-200 p-3 space-y-2">
+                    <legend class="px-1 text-sm font-semibold" data-i18n="controls.smartArtSettings">SmartArt</legend>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label class="flex min-w-0 flex-col gap-2 text-sm text-gray-700">
+                            <span id="smartart-progression-label" data-i18n="controls.smartArtProgression">Color Progression</span>
+                            <select id="smartart-progression" aria-labelledby="smartart-progression-label" class="border border-gray-300 rounded px-3 py-2 bg-white text-gray-700">
+                                <option value="light-to-dark" data-i18n="controls.progressionLightToDark">Light to dark</option>
+                                <option value="dark-to-light" data-i18n="controls.progressionDarkToLight">Dark to light</option>
+                                <option value="uniform" data-i18n="controls.progressionUniform">Uniform</option>
+                            </select>
+                        </label>
+                        <label class="flex min-w-0 flex-col gap-2 text-sm text-gray-700">
+                            <span id="smartart-font-size-label" data-i18n="controls.smartArtFontSize">SmartArt Font Size</span>
+                            <select id="smartart-font-size" aria-labelledby="smartart-font-size-label" class="border border-gray-300 rounded px-3 py-2 bg-white text-gray-700">
+                                <option value="" data-i18n="controls.appearanceAuto">Auto</option>
+                                <option value="12">12 pt</option>
+                                <option value="16">16 pt</option>
+                                <option value="20">20 pt</option>
+                                <option value="24">24 pt</option>
+                                <option value="28">28 pt</option>
+                                <option value="32">32 pt</option>
                             </select>
                         </label>
                     </div>
-
-                    <div id="render-settings-slide-section" class="contents hidden">
-                        <label class="flex flex-col gap-2 text-sm text-gray-700">
-                            <span data-i18n="controls.paragraphLineHeight">Paragraph Line Height</span>
-                            <select id="slide-line-height" class="border border-gray-300 rounded px-3 py-2 bg-white text-gray-700">
-                                <option value="1">1</option>
-                                <option value="1.15" selected>1.15</option>
-                                <option value="1.5">1.5</option>
-                            </select>
-                        </label>
+                </fieldset>
+                <fieldset id="render-settings-table-section" class="hidden rounded border border-gray-200 p-3 space-y-2">
+                    <legend class="px-1 text-sm font-semibold" data-i18n="controls.tableSettings">Table</legend>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <label class="flex flex-col gap-2 text-sm text-gray-700">
                             <span data-i18n="controls.slideHeaderType">Header Type</span>
                             <select id="slide-header-type" class="border border-gray-300 rounded px-3 py-2 bg-white text-gray-700">
@@ -366,41 +389,25 @@
                                 <option value="24">24</option>
                             </select>
                         </label>
-                        <label class="flex flex-col gap-2 text-sm text-gray-700">
-                            <span data-i18n="controls.slideTextFontSize">Text Font Size</span>
-                            <select id="slide-text-font-size" class="border border-gray-300 rounded px-3 py-2 bg-white text-gray-700">
-                                <option value="12">12</option>
-                                <option value="14">14</option>
-                                <option value="16">16</option>
-                                <option value="18">18</option>
-                                <option value="20" selected>20</option>
-                                <option value="22">22</option>
-                                <option value="24">24</option>
-                            </select>
-                        </label>
-                        <label class="flex flex-col gap-2 text-sm text-gray-700">
-                            <span data-i18n="controls.slideTableWidth">Table Width</span>
-                            <select id="slide-table-width" class="border border-gray-300 rounded px-3 py-2 bg-white text-gray-700">
-                                <option value="full" selected data-i18n="controls.slideTableWidthFull">Full (960)</option>
-                                <option value="half" data-i18n="controls.slideTableWidthHalf">Half (450)</option>
-                                <option value="auto" data-i18n="controls.slideTableWidthAuto">Auto</option>
-                            </select>
-                        </label>
-                        <label class="flex flex-col gap-2 text-sm text-gray-700">
-                            <span data-i18n="controls.slideTableHeight">Table Height</span>
-                            <select id="slide-table-height" class="border border-gray-300 rounded px-3 py-2 bg-white text-gray-700">
-                            <option value="full" selected data-i18n="controls.slideTableHeightFull">Full (420)</option>
-                            <option value="half" data-i18n="controls.slideTableHeightHalf">Half (210)</option>
-                                <option value="auto" data-i18n="controls.slideTableHeightAuto">Auto</option>
-                            </select>
-                        </label>
-                        <label class="sm:col-span-2 flex items-start gap-3 text-sm text-gray-700">
-                            <input id="slide-apply-table-colors-to-text" type="checkbox" class="mt-1 rounded border-gray-300">
-                            <span data-i18n="controls.slideApplyTableColorsToText">Apply table colors to other text</span>
-                        </label>
                     </div>
-
-                    <div id="render-settings-extra-section" class="contents">
+                </fieldset>
+                <fieldset class="rounded border border-gray-200 p-3 space-y-2">
+                    <legend class="px-1 text-sm font-semibold" data-i18n="controls.documentSettings">Document</legend>
+                    <div id="render-settings-extra-section" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="flex flex-col gap-2 text-sm text-gray-700">
+                            <label class="flex flex-col gap-2">
+                                <span data-i18n="editor.topHeadingLevel">Top Heading Level</span>
+                                <select id="top-heading-level" class="border border-gray-300 rounded px-3 py-2 bg-white text-gray-700">
+                                    <option value="1">h1</option>
+                                    <option value="2" selected>h2</option>
+                                    <option value="3">h3</option>
+                                    <option value="4">h4</option>
+                                    <option value="5">h5</option>
+                                    <option value="6">h6</option>
+                                </select>
+                            </label>
+                            <p id="sop-top-heading-hint" class="text-xs text-gray-500" data-i18n="controls.sopTopHeadingHint">For SOP manuals, h2 is recommended as the top heading level.</p>
+                        </div>
                         <label class="sm:col-span-2 flex items-start gap-3 text-sm text-gray-700">
                             <input id="code-block-to-table" type="checkbox" class="mt-1 rounded border-gray-300">
                             <span data-i18n="controls.codeBlockToTable">Convert code blocks to single-cell table</span>
@@ -414,7 +421,11 @@
                             <span data-i18n="controls.removeHeadingBold">Remove bold formatting in headings</span>
                         </label>
                     </div>
-                </div>
+                    <label class="sm:col-span-2 flex items-start gap-3 text-sm text-gray-700">
+                            <input id="slide-apply-table-colors-to-text" type="checkbox" class="mt-1 rounded border-gray-300">
+                            <span data-i18n="controls.slideApplyTableColorsToText">Apply palette colors to other text</span>
+                        </label>
+                </fieldset>
             </div>
             <div class="flex justify-end border-t border-gray-200 px-5 py-4">
                 <button id="sop-settings-close-btn" type="button" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors" data-i18n="controls.sopSettingsConfirm">

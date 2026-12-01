@@ -41,7 +41,7 @@
 
 **設定範例：** `::: smartart {color: 'green', width: 0.6}`（也接受標準 JSON、尾逗號）。`width` 為原可用寬度的 0–1 比例（預設 1），水平置中；`layout.width` 優先，極窄時以 24px 為最小實體寬度。`smartart:column` 為欄式排列。
 
-色盤採 Google Slides 標準色階（[HEX 參考](https://kierandixon.com/google-sheets-colors/)），支援 dark-red、red、orange、yellow、green、cyan、cornflower-blue、blue、purple、magenta、gray/grey、black；舊名稱 olive、teal、violet、pink、brown 分別映射至 green、cyan、purple、magenta、orange。預設 blue 的 RGB 與舊版不同。可用 `color: {palette: 'orange', reverse: true, sequential: true, invert: false}` 調整色階；invert: false 會互換色塊與底色。
+色盤採用 [Google 投影片色階](https://kierandixon.com/google-sheets-colors/)和 [AppsScript-Google-Slide-Template-Lib](https://github.com/pulipulichen/AppsScript-Google-Slide-Template-Lib) 的棕色色階，並相容舊名稱 olive、teal、violet、pink、grey。可用 `color: {palette: 'orange', reverse: true, sequential: true, invert: false}` 延用既有色階順序與填色選項，明確設為 `invert: true` 可使用原有的淺色底。區塊內的 `colorProgression` 接受 `light-to-dark`、`dark-to-light`、`uniform`，`fontSize` 可指定 SmartArt 標籤的最大字級（pt）。
 
 使用 `::: smartart {"aspectRatio":"4:3","width":"90%","height":"70%"}` 切換為 4:3 投影片（預設 16:9）。寬高接受大於 0 且小於等於 1 的比例數值，或含小數的百分比字串。寬度以投影片可用寬度為基準；高度以扣除標題與頁邊距後的剩餘高度為基準。未指定或無效高度採自動高度並限制在畫布內，無效寬度採渲染預設值。巢狀 `layout.width`、`layout.height` 優先。最小寬高分別為 24px、1px。Doc 模式採第一個有效的明示比例（預設 16:9）。Slide 模式採選定的 Profile 比例。每份 PPTX 的頁面尺寸與其預覽一致。
 
@@ -56,7 +56,13 @@
 - Tailwind CSS
 
 ### 輸出 Profile
-在「渲染設定」旁或開啟設定視窗後，即可切換 Doc / Slide 和 Profile。Slide 16:9 與 4:3 採 Google Slides 標準尺寸（10 × 5.625 / 10 × 7.5 英吋）；表格 Full/Half 高度分別為 420/210、600/300 CSS px。「渲染設定 → 圖形預設值」可以選擇 Google 投影片色盤，寬高接受比例、百分比或 auto。重設會恢復藍色、全寬與自動高度。SmartArt 的有效 `layout.size` 或 `size` 同時設定寬高，其次依序採用 `layout.width/height`、區塊的 `width/height`、渲染預設值。區塊的 `color` 優先於渲染預設的色盤。Draw.io 沿用原色，並可在區塊明示色盤覆寫。Slide 模式以 Profile 比例為準，衝突顯示提示；Doc 模式採第一個有效明示比例。設定持久化且不修改 Markdown。
+在「渲染設定 → 外觀」選擇表格與圖形共用的色盤、寬度與高度。可用「載入範例 → 共用外觀與色階」比較表格及兩個漏斗。寬高接受 100%、75%、50% 等預設、自訂百分比、小數比例及 `auto`。留空時由輸出設定檔決定。Slide 模式的表格預設寬 960 CSS px，高度在 16:9 為 420 px、4:3 為 600 px。Doc 模式的表格採相對寬度，明確指定高度時以 420 px 為基準。選擇 Auto 時表格尺寸由內容決定。SmartArt 預設使用可用全寬和自動高度。
+
+「SmartArt → 色階方向」可切換由淺到深、由深到淺或單色，並同步套用到預覽及可編輯的 PPTX。表格的表頭與交錯列保有各自的配色規則。比較圖與文氏圖的個別配色、目錄的強調色、Draw.io 原始色彩仍保留。
+
+設定依序採用有效的 Markdown 區塊覆寫、共用外觀及輸出設定檔。SmartArt 的 `layout.size` 或 `size` 可同時指定寬高，否則各軸依序採用 `layout.width/height`、`width/height`。Slide 頁面比例依設定檔決定（16:9 為 10 × 5.625 英吋，4:3 為 10 × 7.5 英吋）。Doc 採第一個有效的圖形區塊比例，預設 16:9。
+
+每個瀏覽器只會遷移一次舊設定。優先採用與舊預設不同的 SmartArt 值，其次採用已儲存的表格值，再其次採用已儲存的 SmartArt 預設值。舊版表格的半寬會轉成 46.875%，保留 450 px。舊設定仍留在瀏覽器儲存空間。重設會恢復輸出設定檔預設值與由淺到深色階。
 
 ### 原生流程圖與巢狀清單
 支援 mermaid fenced code block 與外層 `::: mermaid {"color":"green","width":"90%"}`。第一版限定 TD/TB/LR/RL/BT、ASCII 節點 ID、矩形、圓角、橢圓、菱形、箭頭與線段、連線標籤及串接，每行一個陳述式。其他語法（HTML、subgraph、click 等）顯示錯誤。PPTX 每圖一頁，原生線段可編輯但不隨節點移動自動吸附；複雜流程可能交疊。SmartArt 支援巢狀標題／內容、layout.arrow，未知版型提示並回退 Row。Mermaid 與 SmartArt 共用 Profile 與匯出器。

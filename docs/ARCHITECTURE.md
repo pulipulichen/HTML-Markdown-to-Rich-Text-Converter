@@ -50,7 +50,7 @@ flowchart TD
 | [scripts/script.js](../scripts/script.js) | ES module 入口、初始化 localStorage 設定、事件綁定、語言更新 |
 | [scripts/modules/editor/](../scripts/modules/editor/) | DOM 參照、編輯器設定、事件與操作、預覽同步、貼上、拖曳、Demo、設定彈窗 |
 | [scripts/transform/](../scripts/transform/) | Markdown 正規化及貼上 HTML 清理 |
-| [scripts/converters/](../scripts/converters/) | HTML→Markdown、Gmail 列印頁轉換、既有表格主題 |
+| [scripts/converters/](../scripts/converters/) | HTML→Markdown、Gmail 列印頁轉換、表格樣式套用 |
 | [scripts/preview/render-preview.js](../scripts/preview/render-preview.js) | Marked 解析後的 DOM 後處理、各 Rich Text Profile、表格與字型樣式 |
 | [scripts/preview/output-profiles.js](../scripts/preview/output-profiles.js) | 共用輸出 Profile、投影片實體尺寸、表格寬高及圖形預設值 |
 | [scripts/preview/smartart-markdown.js](../scripts/preview/smartart-markdown.js) | Marked block extension、SmartArt/Mermaid/Draw.io directive、資料型 options parser |
@@ -61,7 +61,7 @@ flowchart TD
 | [scripts/preview/diagram-images.js](../scripts/preview/diagram-images.js) | 圖片載入、包含或裁切、Canvas 和 PPTX 共用圖片 |
 | [scripts/preview/diagram-model.js](../scripts/preview/diagram-model.js) | 共用圖形座標、文字換行、比例解析、線段、bounds |
 | [scripts/preview/diagram-canvas.js](../scripts/preview/diagram-canvas.js) | 將同一圖形模型繪成 Canvas PNG 預覽 |
-| [scripts/preview/smartart-palettes.js](../scripts/preview/smartart-palettes.js) | Google Slides 色盤、色階與文字對比 |
+| [scripts/preview/smartart-palettes.js](../scripts/preview/smartart-palettes.js) | Google Slides 色盤、SmartArt 實色階、表格語意色與文字對比 |
 | [scripts/export/smartart-pptx.js](../scripts/export/smartart-pptx.js) | 原生 PPTX 物件、群組 OOXML、實體尺寸、Blob、下載檔名 |
 | [scripts/clipboard/](../scripts/clipboard/) | 剪貼簿讀取與 HTML 富文字輸出 |
 | [scripts/modules/i18n/](../scripts/modules/i18n/) | 英文及繁體中文詞彙 |
@@ -80,11 +80,14 @@ flowchart TD
 
 - `script.js`：取得 DOM、建立 `createEditorSync()`、綁定 actions，載入設定及 Markdown。
 - `settings.js`：localStorage key、預設值、正規化、Profile UI 與字型設定。
+- `appearance.js`：外觀欄位與色票預覽、既有偏好遷移，以及共用色盤、寬度、高度和 SmartArt 設定的正規化。
 - `actions.js`：處理 Markdown input、格式切換、設定變更、複製、貼上、Demo、PPTX 下載等事件。
 - `preview-sync.js`：`updateEditorPreview()` 先呼叫 `updatePreview()`，再呼叫 `renderSmartArtFigures()`；保留最新圖形模型陣列供匯出使用。
 - `demo-markdown.js`：維護 Demo 內容；新增語法應提供相對應的範例及雙語名稱。
 
-localStorage 目前保存 `markdown_content`、`rich_text_format`、`output_profile_doc`、`output_profile_slide`、`smartart_width`、`smartart_height`、`smartart_color` 及原有文件/投影片設定。Doc/Slide 各自保留最近 Profile。兩種模式共用圖形色彩與尺寸預設。工具列和設定視窗依開啟狀態共用同一組 Doc/Slide 與 Profile 控制項。
+localStorage 保存 `markdown_content`、`rich_text_format`、`output_profile_doc`、`output_profile_slide`、`render_appearance` 及原有文字排版設定。Doc/Slide 各自保留最近 Profile，兩者共用外觀。工具列和設定視窗依開啟狀態移動同一組 Doc/Slide 與 Profile 控制項。
+
+`render_appearance` 建立後即為執行時唯一外觀來源。第一次載入按欄位遷移，優先沿用有別於舊預設的 SmartArt 值，其次沿用表格值，最後才沿用已儲存的 SmartArt 預設值。舊表格半寬換算為 450/960（46.875%）。有衝突時設定視窗會提示，舊 key 保留供查閱。重設會儲存全新的預設狀態。
 
 切換模式或 Profile 原則上不改寫 Markdown。Gmail Printable 來源轉換屬於明確選擇該格式或貼上時的特殊操作，不是一般切換的副作用。
 
@@ -99,10 +102,11 @@ localStorage 目前保存 `markdown_content`、`rich_text_format`、`output_prof
 
 表格高度依 96 CSS px/in、垂直保留 120px 計算，Auto 不強制尺寸。這是 HTML 富文字表格的設定值，Google Slides 剪貼簿實際行為仍需驗收。不要把 CSS px 直接當成 PPTX 的英吋或 EMU。
 
-### 4.3 圖形設定優先順序
+### 4.3 外觀設定優先順序
 
 - SmartArt 有效 `layout.size` 或 `size` 同時指定寬高。各軸其餘的優先順序為 `layout.width/height`、Markdown 的 `width/height`、渲染預設值。
-- 尺寸接受 0–1 數值比例與大於 0%、小於等於 100% 的百分比字串。SmartArt 逐級使用有效值。色盤採用區塊明示值或渲染預設值，Draw.io 預設使用來源色彩。
+- 尺寸依序採用有效 Markdown 區塊參數、共用外觀設定及 Profile 預設。可用大於 0 且不超過 1 的小數、百分比或 Auto。Doc 表格寬度為百分比，高度以 16:9 表格可用高度為基準。Slide 表格及圖形各自依同一 Profile 的可用區域換算。Auto 的 HTML 表格不強制尺寸。
+- 同一份色盤供表頭、次要表頭、交錯列與 SmartArt 使用，各類形狀保留自己的色彩角色。SmartArt 依元素順序或階層深度取樣，較長的清單在相鄰色階之間插值。每個模型 shape 只存一個實色填滿值，Canvas 和 PPTX 直接讀取該值。語意色及 Draw.io 來源色保留。
 - Slide 模式由 Profile 決定全文件 aspect ratio；與 Markdown 明示比例不同時顯示提示。
 - Doc 模式沿用第一個有效 Markdown 明示比例，無指定時 16:9；同一 PPTX 僅有一種頁面尺寸。
 - SmartArt 自動高度保留自然內容高度並視需要縮小；Mermaid 目前 Auto 以可用高度排版，兩者不是同一種自然高度演算法。

@@ -12,6 +12,7 @@ const OutputProfiles = (() => {
     });
     return Object.freeze({
         profiles,
+        defaultPalette: "gray",
         isSlide: id => profiles[id]?.mode === "slide",
         forAspect: aspect => profiles[aspect === "4:3" ? "slide-4-3" : "slide-16-9"]
     });

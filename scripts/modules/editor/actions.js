@@ -2,7 +2,6 @@ import {
     TOP_HEADING_LEVEL_KEY,
     RICH_TEXT_FORMAT_KEY,
     PASTE_MODE_KEY,
-    TABLE_STYLE_KEY,
     CODE_BLOCK_TO_TABLE_KEY,
     BLANK_LINE_AFTER_TABLES_KEY,
     REMOVE_HEADING_BOLD_KEY,
@@ -11,8 +10,6 @@ import {
     SLIDE_TEXT_FONT_SIZE_KEY,
     SLIDE_APPLY_TABLE_COLORS_TO_TEXT_KEY,
     SLIDE_HEADER_TYPE_KEY,
-    SLIDE_TABLE_WIDTH_KEY,
-    SLIDE_TABLE_HEIGHT_KEY,
     PARAGRAPH_LINE_HEIGHT_KEY,
     PREVIEW_FONT_KEY,
     MARKDOWN_CONTENT_KEY,
@@ -24,15 +21,11 @@ import {
     applyPreviewFont,
     normalizeSlideLineHeight,
     normalizeSlideFontSize,
-    normalizeSlideHeaderType,
-    normalizeSlideTableWidth,
-    normalizeSlideTableHeight
+    normalizeSlideHeaderType
 } from "./settings.js";
 import { applyGmailPrintableSourceConversion, pasteRichTextAsMarkdown } from "./paste.js";
 import { bindDrawioImport } from "./drawio-import.js";
 import { bindDemoPicker } from "./demo-picker.js";
-import { parseSizeRatio } from "../../preview/diagram-model.js";
-import { PALETTES } from "../../preview/smartart-palettes.js";
 import { downloadSmartArtPptx } from "../../export/smartart-pptx.js";
 import {
     getPasteCleanOptions,
@@ -57,7 +50,6 @@ export function bindEditorActions({ elements, t, updateEditorPreview, getSmartAr
         pasteCleanCheckboxes,
         pasteCleanSelectAllBtn,
         pasteCleanDeselectAllBtn,
-        tableStyleSelect,
         codeBlockToTableCheckbox,
         blankLineAfterTablesCheckbox,
         removeHeadingBoldCheckbox,
@@ -66,8 +58,6 @@ export function bindEditorActions({ elements, t, updateEditorPreview, getSmartAr
         slideTextFontSizeSelect,
         slideApplyTableColorsToTextCheckbox,
         slideHeaderTypeSelect,
-        slideTableWidthSelect,
-        slideTableHeightSelect,
         paragraphLineHeightSelect,
         previewFontSelect,
         renderSettingsElements
@@ -100,36 +90,6 @@ export function bindEditorActions({ elements, t, updateEditorPreview, getSmartAr
             updateEditorPreview();
         });
     }
-    const palette = document.getElementById("smartart-color");
-    for (const color of Object.keys(PALETTES)) {
-        const option = new Option(t("diagramPalette." + color), color);
-        option.dataset.i18n = "diagramPalette." + color;
-        palette.add(option);
-    }
-    const diagramDefaults = { color: "blue", width: "100%", height: "auto" };
-    for (const [setting, fallback] of Object.entries(diagramDefaults)) {
-        const control = document.getElementById("smartart-" + setting);
-        const normalize = value => {
-            if (setting === "color") return Object.hasOwn(PALETTES, value) ? value : fallback;
-            return value === "auto" || parseSizeRatio(value.endsWith("%") ? value : Number(value))
-                ? value : fallback;
-        };
-        const key = "smartart_" + setting;
-        control.value = normalize(localStorage.getItem(key) || fallback);
-        control.addEventListener("change", () => {
-            control.value = normalize(control.value.trim().toLowerCase());
-            localStorage.setItem(key, control.value);
-            updateEditorPreview();
-        });
-    }
-    document.getElementById("smartart-reset").addEventListener("click", () => {
-        for (const [setting, fallback] of Object.entries(diagramDefaults)) {
-            document.getElementById("smartart-" + setting).value = fallback;
-            localStorage.removeItem("smartart_" + setting);
-        }
-        updateEditorPreview();
-    });
-
     richTextFormatSelect.addEventListener("change", () => {
         updateRichTextFormatUI(richTextFormatSelect, renderSettingsElements);
         localStorage.setItem(RICH_TEXT_FORMAT_KEY, richTextFormatSelect.value);
@@ -194,20 +154,6 @@ export function bindEditorActions({ elements, t, updateEditorPreview, getSmartAr
         localStorage.setItem(SLIDE_HEADER_TYPE_KEY, headerType);
     });
 
-    slideTableWidthSelect?.addEventListener("change", () => {
-        const tableWidth = normalizeSlideTableWidth(slideTableWidthSelect.value);
-        slideTableWidthSelect.value = tableWidth;
-        updateEditorPreview();
-        localStorage.setItem(SLIDE_TABLE_WIDTH_KEY, tableWidth);
-    });
-
-    slideTableHeightSelect?.addEventListener("change", () => {
-        const tableHeight = normalizeSlideTableHeight(slideTableHeightSelect.value);
-        slideTableHeightSelect.value = tableHeight;
-        updateEditorPreview();
-        localStorage.setItem(SLIDE_TABLE_HEIGHT_KEY, tableHeight);
-    });
-
     paragraphLineHeightSelect?.addEventListener("change", () => {
         const lineHeight = applyParagraphLineHeight(previewArea, paragraphLineHeightSelect.value);
         paragraphLineHeightSelect.value = lineHeight;
@@ -224,15 +170,6 @@ export function bindEditorActions({ elements, t, updateEditorPreview, getSmartAr
 
     pasteModeSelect.addEventListener("change", () => {
         localStorage.setItem(PASTE_MODE_KEY, pasteModeSelect.value);
-    });
-
-    tableStyleSelect.addEventListener("change", () => {
-        const tableStyle = tableStyleSelect.value;
-        if (typeof window.setTableStyleTheme === "function") {
-            window.setTableStyleTheme(tableStyle);
-        }
-        updateEditorPreview();
-        localStorage.setItem(TABLE_STYLE_KEY, tableStyle);
     });
 
     pasteRichBtn.addEventListener("click", async () => {

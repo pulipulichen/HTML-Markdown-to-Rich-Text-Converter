@@ -26,7 +26,6 @@ export function getEditorElements() {
         tableMetadata: document.getElementById("paste-clean-table-metadata"),
         tableStyle: document.getElementById("paste-clean-table-style")
     };
-    const tableStyleSelect = document.getElementById("table-style");
     const codeBlockToTableCheckbox = document.getElementById("code-block-to-table");
     const blankLineAfterTablesCheckbox = document.getElementById("blank-line-after-tables");
     const removeHeadingBoldCheckbox = document.getElementById("remove-heading-bold");
@@ -35,15 +34,13 @@ export function getEditorElements() {
     const slideTextFontSizeSelect = document.getElementById("slide-text-font-size");
     const slideApplyTableColorsToTextCheckbox = document.getElementById("slide-apply-table-colors-to-text");
     const slideHeaderTypeSelect = document.getElementById("slide-header-type");
-    const slideTableWidthSelect = document.getElementById("slide-table-width");
-    const slideTableHeightSelect = document.getElementById("slide-table-height");
     const paragraphLineHeightSelect = document.getElementById("paragraph-line-height");
     const previewFontSelect = document.getElementById("preview-font");
     const sopSettingsBtn = document.getElementById("sop-settings-btn");
     const sopSettingsModal = document.getElementById("sop-settings-modal");
     const sopSettingsCloseBtn = document.getElementById("sop-settings-close-btn");
     const sopSettingsCloseIconBtn = document.getElementById("sop-settings-close-icon");
-    const renderSettingsTableStyleSection = document.getElementById("render-settings-table-style-section");
+    const renderSettingsTableSection = document.getElementById("render-settings-table-section");
     const renderSettingsDocumentSection = document.getElementById("render-settings-document-section");
     const renderSettingsExtraSection = document.getElementById("render-settings-extra-section");
     const renderSettingsSlideSection = document.getElementById("render-settings-slide-section");
@@ -71,7 +68,6 @@ export function getEditorElements() {
         pasteCleanSelectAllBtn,
         pasteCleanDeselectAllBtn,
         pasteCleanCheckboxes,
-        tableStyleSelect,
         codeBlockToTableCheckbox,
         blankLineAfterTablesCheckbox,
         removeHeadingBoldCheckbox,
@@ -80,8 +76,6 @@ export function getEditorElements() {
         slideTextFontSizeSelect,
         slideApplyTableColorsToTextCheckbox,
         slideHeaderTypeSelect,
-        slideTableWidthSelect,
-        slideTableHeightSelect,
         paragraphLineHeightSelect,
         previewFontSelect,
         sopSettingsBtn,
@@ -90,7 +84,7 @@ export function getEditorElements() {
         sopSettingsCloseIconBtn,
         markdownDropOverlay,
         renderSettingsElements: {
-            tableStyleSection: renderSettingsTableStyleSection,
+            tableSection: renderSettingsTableSection,
             documentSection: renderSettingsDocumentSection,
             extraSection: renderSettingsExtraSection,
             slideSection: renderSettingsSlideSection,

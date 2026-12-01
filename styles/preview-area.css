@@ -64,12 +64,6 @@
 #preview-area pre { background-color: #f6f8fa; padding: 16px; border-radius: 6px; overflow: auto; margin-bottom: 1em; }
 #preview-area blockquote { border-left: 0.25em solid #dfe2e5; color: #6a737d; padding: 0 1em; margin-bottom: 1em; }
 #preview-area table { border-collapse: collapse; width: 100%; margin-bottom: 1em; }
-#preview-area table[data-slide-table="true"] { width: 960px; }
-#preview-area table[data-slide-table="true"][data-slide-table-width="half"] { width: 450px; }
-#preview-area table[data-slide-table="true"][data-slide-table-width="auto"] { width: auto; }
-#preview-area table[data-slide-table="true"][data-slide-table-height="full"] { height: 420px; }
-#preview-area table[data-slide-table="true"][data-slide-table-height="half"] { height: 210px; }
-#preview-area table[data-slide-table="true"][data-slide-table-height="auto"] { height: auto; }
 #preview-area table[data-slide-table="true"] tr:nth-child(2n) { background-color: transparent; }
 #preview-area table[data-slide-table="true"] td,
 #preview-area table[data-slide-table="true"] th {

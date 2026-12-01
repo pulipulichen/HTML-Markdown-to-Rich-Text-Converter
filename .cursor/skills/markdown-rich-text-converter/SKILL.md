@@ -53,8 +53,8 @@ description: Guide for maintaining and modifying the HTML/Markdown to Rich Text 
 
 ### 4. 表格主題與配色
 * **核心檔案**：
-  - `scripts/converters/html-to-markdown-converter.js`：定義 `TABLE_STYLE_THEMES`（Gray, Blue, Yellow, Red, Green, Purple, Brown 等配色定義）。
-  - `scripts/modules/editor/settings.js`：表格主題切換與設定儲存邏輯。
+  - `scripts/preview/smartart-palettes.js`：共用色盤、SmartArt 色階及表格語意配色。
+  - `scripts/modules/editor/appearance.js`：外觀設定、遷移、色票及儲存。
 
 ### 5. 富文字複製 (Copy Rich Text)
 * **核心檔案**：`scripts/clipboard/copy-rich-text.js`

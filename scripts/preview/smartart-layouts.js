@@ -1,11 +1,11 @@
 import { FONT_FAMILY, connector, wrapText } from "./diagram-model.js";
 import { getCardColors } from "./smartart-palettes.js";
 
-function label(context, text, box, style = {}) {
+function label({ context, maxFont: configuredFont }, text, box, style = {}) {
     const { bold = false, textColor = "1f2937", maxFont = 17 } = style;
     const textPadding = Math.min(5, box.width / 10, box.height / 10);
     const maxWidth = box.width - textPadding * 2;
-    let fontSize = Math.min(maxFont, maxWidth, box.height / 1.25);
+    let fontSize = Math.min(configuredFont ?? maxFont, maxWidth, box.height / 1.25);
     let lines;
     while (true) {
         context.font = `${bold ? "bold " : ""}${fontSize}px ${FONT_FAMILY}`;
@@ -27,19 +27,20 @@ function childText(items, depth = 0) {
     ]);
 }
 
-function card(env, item, box, index, kind = "roundRect", palette = env.color) {
-    const { context, items } = env;
-    const { fill, stroke, textColor } = getCardColors(palette, index, items.length);
+function card(env, item, box, index, kind = "roundRect", palette) {
+    const { fill, stroke, textColor } = getCardColors(
+        palette ?? env.color, index, env.colorCount ?? env.items.length, false, palette == null ? env.progression : "uniform"
+    );
     const background = { kind, ...box, fill, stroke };
     const body = childText(item.children).join("\n");
     const inset = kind === "chevron" ? box.width * 0.26 : 0;
     const content = { ...box, x: box.x + inset, width: box.width - inset * 1.75 };
-    if (!body) return [background, label(context, itemTitle(item), content, { textColor, bold: true })];
+    if (!body) return [background, label(env, itemTitle(item), content, { textColor, bold: true })];
     const titleHeight = content.height * 0.4;
     return [
         background,
-        label(context, itemTitle(item), { ...content, height: titleHeight }, { textColor, bold: true }),
-        label(context, body, { ...content, y: content.y + titleHeight, height: content.height - titleHeight }, { textColor, maxFont: 13 })
+        label(env, itemTitle(item), { ...content, height: titleHeight }, { textColor, bold: true }),
+        label(env, body, { ...content, y: content.y + titleHeight, height: content.height - titleHeight }, { textColor, maxFont: 13 })
     ];
 }
 
@@ -92,11 +93,11 @@ function matrix(env) {
 
 function comparison(env) {
     const boxes = grid(env, env.items.length, 1);
-    return env.items.flatMap((item, i) => card(env, item, boxes[i], i, "rect", env.options.colors?.[i] ?? env.color));
+    return env.items.flatMap((item, i) => card(env, item, boxes[i], i, "rect", env.options.colors?.[i]));
 }
 
 function timeline(env) {
-    const { items, context, box, color } = env;
+    const { items, box, color, progression } = env;
     const { x, y, width, height } = box;
     const vertical = env.direction === "vertical";
     const step = (vertical ? height : width) / items.length;
@@ -114,14 +115,14 @@ function timeline(env) {
             : { x: x + i * step, y: before ? y : cy + offset, width: step, height: height / 2 - offset };
         const text = [itemTitle(item), ...childText(item.children)].join("\n");
         return [
-            { kind: "ellipse", x: cx - radius, y: cy - radius, width: radius * 2, height: radius * 2, fill: getCardColors(color, i, items.length).stroke },
-            label(context, text, textBox, { bold: true })
+            { kind: "ellipse", x: cx - radius, y: cy - radius, width: radius * 2, height: radius * 2, fill: getCardColors(color, i, items.length, false, progression).fill },
+            label(env, text, textBox, { bold: true })
         ];
     })];
 }
 
 function stacked(env, descending) {
-    const { items, box, color, context, options } = env;
+    const { items, box, color, options, progression } = env;
     const step = box.height / items.length;
     const minimum = descending ? 0.35 : 0;
     const shapeWidth = box.width * (descending ? .85 : .64);
@@ -134,7 +135,7 @@ function stacked(env, descending) {
         const width = Math.max(top, bottom);
         const x = center - width / 2;
         const y = box.y + step * i;
-        const { stroke, fill, textColor } = getCardColors(color, i, items.length);
+        const { stroke, fill, textColor } = getCardColors(color, i, items.length, false, progression);
         const points = [
             [(width - top) / 2, 0], [(width + top) / 2, 0],
             [(width + bottom) / 2, step], [(width - bottom) / 2, step]
@@ -148,7 +149,7 @@ function stacked(env, descending) {
             : { x: center - labelWidth / 2, y, width: labelWidth, height: step };
         return [
             { kind: "polygon", x, y, width, height: step, points, fill, stroke },
-            label(context, text, textBox, { bold: true, textColor: useOutside ? "1f2937" : textColor })
+            label(env, text, textBox, { bold: true, textColor: useOutside ? "1f2937" : textColor })
         ];
     });
 }
@@ -178,13 +179,13 @@ function rimLink(a, b, arrow) {
 }
 
 function cycle(env) {
-    const { items, box, options, context } = env;
+    const { items, box, options } = env;
     if (items.length < 3 || items.length > 12) throw new Error("cycleCount");
     const boxes = circleBoxes(box, items.length, options.clockwise !== false && env.direction !== "counterclockwise");
     const shapes = boxes.map((from, i) => rimLink(from, boxes[(i + 1) % boxes.length], true));
     shapes.push(...items.flatMap((item, i) => card(env, item, boxes[i], i)));
     if (typeof options.center === "string") {
-        shapes.push(label(context, options.center, centeredBox(box.x + box.width / 2, box.y + box.height / 2, box.width * .3, box.height * .18), { bold: true }));
+        shapes.push(label(env, options.center, centeredBox(box.x + box.width / 2, box.y + box.height / 2, box.width * .3, box.height * .18), { bold: true }));
     }
     return shapes;
 }
@@ -194,12 +195,13 @@ function radial(env) {
     const items = [...root.children, ...siblings];
     if (!items.length || items.length > 12) throw new Error("radialCount");
     const { box } = env;
+    const nodeEnv = { ...env, items: [root, ...items] };
     const boxes = circleBoxes(box, items.length, true);
     const center = centeredBox(box.x + box.width / 2, box.y + box.height / 2, box.width * .23, box.height * .23);
     return [
         ...boxes.map(target => rimLink(center, target, false)),
-        ...card(env, { ...root, children: [] }, center, 0),
-        ...items.flatMap((item, i) => card({ ...env, items }, item, boxes[i], i))
+        ...card(nodeEnv, { ...root, children: [] }, center, 0),
+        ...items.flatMap((item, i) => card(nodeEnv, item, boxes[i], i + 1))
     ];
 }
 
@@ -233,12 +235,12 @@ function hierarchy(env) {
             ? [connector(line.x1, line.y1, mx, line.y1, false), connector(mx, line.y1, mx, line.y2, false), connector(mx, line.y2, line.x2, line.y2, false)]
             : [connector(line.x1, line.y1, line.x1, my, false), connector(line.x1, my, line.x2, my, false), connector(line.x2, my, line.x2, line.y2, false)];
     });
-    const nodeEnv = { ...env, items: entries };
-    return [...lines, ...entries.flatMap(({ item, box: nodeBox }, i) => card(nodeEnv, { ...item, children: [] }, nodeBox, i))];
+    const nodeEnv = { ...env, colorCount: depth + 1 };
+    return [...lines, ...entries.flatMap(({ item, box: nodeBox, level }) => card(nodeEnv, { ...item, children: [] }, nodeBox, level))];
 }
 
 function venn(env) {
-    const { items, box, context, options, color } = env;
+    const { items, box, options, color } = env;
     if (items.length !== 2) throw new Error("vennCount");
     const diameter = Math.min(box.width / 1.54, box.height * .96);
     const y = box.y + (box.height - diameter) / 2;
@@ -255,10 +257,10 @@ function venn(env) {
     const width = diameter * .37;
     return [
         ...circles,
-        ...items.map((item, i) => label(context, [itemTitle(item), ...childText(item.children)].join("\n"), {
+        ...items.map((item, i) => label(env, [itemTitle(item), ...childText(item.children)].join("\n"), {
             x: i ? right + diameter - inset - width : left + inset, y: textY, width, height
         }, { bold: true })),
-        label(context, typeof options.intersection === "string" ? options.intersection : "", {
+        label(env, typeof options.intersection === "string" ? options.intersection : "", {
             x: center - diameter * .21, y: textY, width: diameter * .42, height
         }, { bold: true })
     ];

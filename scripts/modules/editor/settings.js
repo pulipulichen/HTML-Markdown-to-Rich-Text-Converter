@@ -1,8 +1,6 @@
-import { t } from "../i18n.js";
 export const TOP_HEADING_LEVEL_KEY = "top_heading_level";
 export const RICH_TEXT_FORMAT_KEY = "rich_text_format";
 export const PASTE_MODE_KEY = "paste_mode";
-export const TABLE_STYLE_KEY = "table_style";
 export const CODE_BLOCK_TO_TABLE_KEY = "code_block_to_table";
 export const BLANK_LINE_AFTER_TABLES_KEY = "blank_line_after_tables";
 export const REMOVE_HEADING_BOLD_KEY = "remove_heading_bold";
@@ -12,13 +10,10 @@ export const SLIDE_TABLE_FONT_SIZE_KEY = "slide_table_font_size";
 export const SLIDE_TEXT_FONT_SIZE_KEY = "slide_text_font_size";
 export const SLIDE_APPLY_TABLE_COLORS_TO_TEXT_KEY = "slide_apply_table_colors_to_text";
 export const SLIDE_HEADER_TYPE_KEY = "slide_header_type";
-export const SLIDE_TABLE_WIDTH_KEY = "slide_table_width";
-export const SLIDE_TABLE_HEIGHT_KEY = "slide_table_height";
 export const PARAGRAPH_LINE_HEIGHT_KEY = "paragraph_line_height";
 export const PREVIEW_FONT_KEY = "preview_font";
 export const MARKDOWN_CONTENT_KEY = "markdown_content";
 
-export const VALID_TABLE_STYLES = ["gray", "blue", "yellow", "red", "green", "purple", "brown"];
 export const VALID_RICH_TEXT_FORMATS = Object.keys(OutputProfiles.profiles);
 export const VALID_PARAGRAPH_LINE_HEIGHTS = ["1", "1.15", "1.5"];
 export const DEFAULT_PARAGRAPH_LINE_HEIGHT = "1.5";
@@ -28,11 +23,7 @@ export const DEFAULT_SLIDE_TABLE_FONT_SIZE = "18";
 export const DEFAULT_SLIDE_TEXT_FONT_SIZE = "20";
 export const VALID_SLIDE_HEADER_TYPES = ["both-primary", "column-primary", "row-primary"];
 export const DEFAULT_SLIDE_HEADER_TYPE = "both-primary";
-export const VALID_SLIDE_TABLE_WIDTHS = ["full", "half", "auto"];
-export const DEFAULT_SLIDE_TABLE_WIDTH = "full";
 
-export const VALID_SLIDE_TABLE_HEIGHTS = ["full", "half", "auto"];
-export const DEFAULT_SLIDE_TABLE_HEIGHT = "full";
 
 export const VALID_PREVIEW_FONTS = ["noto-sans-tc", "microsoft-jhenghei"];
 export const DEFAULT_PREVIEW_FONT = "microsoft-jhenghei";
@@ -221,36 +212,6 @@ export function loadSlideHeaderType(slideHeaderTypeSelect) {
     return headerType;
 }
 
-export function normalizeSlideTableWidth(tableWidth) {
-    return VALID_SLIDE_TABLE_WIDTHS.includes(tableWidth) ? tableWidth : DEFAULT_SLIDE_TABLE_WIDTH;
-}
-
-export function loadSlideTableWidth(slideTableWidthSelect) {
-    if (!slideTableWidthSelect) {
-        return DEFAULT_SLIDE_TABLE_WIDTH;
-    }
-
-    const savedTableWidth = localStorage.getItem(SLIDE_TABLE_WIDTH_KEY);
-    const tableWidth = normalizeSlideTableWidth(savedTableWidth);
-    slideTableWidthSelect.value = tableWidth;
-    return tableWidth;
-}
-
-export function normalizeSlideTableHeight(tableHeight) {
-    return VALID_SLIDE_TABLE_HEIGHTS.includes(tableHeight) ? tableHeight : DEFAULT_SLIDE_TABLE_HEIGHT;
-}
-
-export function loadSlideTableHeight(slideTableHeightSelect) {
-    if (!slideTableHeightSelect) {
-        return DEFAULT_SLIDE_TABLE_HEIGHT;
-    }
-
-    const savedTableHeight = localStorage.getItem(SLIDE_TABLE_HEIGHT_KEY);
-    const tableHeight = normalizeSlideTableHeight(savedTableHeight);
-    slideTableHeightSelect.value = tableHeight;
-    return tableHeight;
-}
-
 export function normalizeParagraphLineHeight(lineHeight) {
     return VALID_PARAGRAPH_LINE_HEIGHTS.includes(lineHeight) ? lineHeight : DEFAULT_PARAGRAPH_LINE_HEIGHT;
 }
@@ -310,16 +271,6 @@ export function loadPreviewFont(previewFontSelect, previewArea) {
     return applyPreviewFont(previewArea, font);
 }
 
-export function loadTableStyle(tableStyleSelect) {
-    const savedTableStyle = localStorage.getItem(TABLE_STYLE_KEY);
-    const tableStyle = VALID_TABLE_STYLES.includes(savedTableStyle) ? savedTableStyle : "gray";
-    tableStyleSelect.value = tableStyle;
-
-    if (typeof window.setTableStyleTheme === "function") {
-        window.setTableStyleTheme(tableStyle);
-    }
-}
-
 export function updateRichTextFormatUI(richTextFormatSelect, renderSettingsElements = {}) {
     const format = richTextFormatSelect.value;
     const isSopFormat = format === "sop";
@@ -330,24 +281,8 @@ export function updateRichTextFormatUI(richTextFormatSelect, renderSettingsEleme
     }
     document.getElementById("output-doc")?.setAttribute("aria-pressed", String(!isSlideFormat));
     document.getElementById("output-slide")?.setAttribute("aria-pressed", String(isSlideFormat));
-    const profile = OutputProfiles.profiles[format];
-    if (isSlideFormat) {
-        for (const axis of ["Width", "Height"]) {
-            const select = document.getElementById("slide-table-" + axis.toLowerCase());
-            for (const option of select?.options || []) {
-                const px = profile["table" + axis][option.value];
-                if (px) {
-                    const label = t("controls." + (option.value === "full" ? "sizeFullPx" : "sizeHalfPx"), { px });
-                    option.textContent = label;
-                    // Keep dynamically computed values during language changes.
-                    option.removeAttribute("data-i18n");
-                }
-            }
-        }
-    }
-    const isPlainFormat = format === "plain";
     const {
-        tableStyleSection,
+        tableSection,
         documentSection,
         extraSection,
         slideSection,
@@ -356,7 +291,7 @@ export function updateRichTextFormatUI(richTextFormatSelect, renderSettingsEleme
     } = renderSettingsElements;
     const isGmailFormat = format === "gmail-printable";
 
-    tableStyleSection?.classList.toggle("hidden", isPlainFormat);
+    tableSection?.classList.toggle("hidden", !isSlideFormat);
     documentSection?.classList.toggle("hidden", isSlideFormat);
     extraSection?.classList.toggle("hidden", isSlideFormat);
     slideSection?.classList.toggle("hidden", !isSlideFormat);

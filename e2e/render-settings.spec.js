@@ -28,7 +28,8 @@ test('toggles format-specific render settings when rich text format changes', as
   await page.locator('#sop-settings-btn').click();
 
   const richTextFormat = page.locator('#rich-text-format');
-  const tableStyleSection = page.locator('#render-settings-table-style-section');
+  const appearance = page.locator('#appearance-palette');
+  const tableSection = page.locator('#render-settings-table-section');
   const documentSection = page.locator('#render-settings-document-section');
   const extraSection = page.locator('#render-settings-extra-section');
   const slideSection = page.locator('#render-settings-slide-section');
@@ -36,7 +37,7 @@ test('toggles format-specific render settings when rich text format changes', as
   const gmailHint = page.locator('#gmail-printable-hint');
 
   await expect(richTextFormat).toHaveValue('sop');
-  await expect(tableStyleSection).not.toHaveClass(/hidden/);
+  await expect(appearance).toBeVisible();
   await expect(documentSection).not.toHaveClass(/hidden/);
   await expect(extraSection).not.toHaveClass(/hidden/);
   await expect(slideSection).toHaveClass(/hidden/);
@@ -45,7 +46,8 @@ test('toggles format-specific render settings when rich text format changes', as
 
   await richTextFormat.selectOption('plain');
 
-  await expect(tableStyleSection).toHaveClass(/hidden/);
+  await expect(appearance).toBeVisible();
+  await expect(tableSection).toBeHidden();
   await expect(documentSection).not.toHaveClass(/hidden/);
   await expect(extraSection).not.toHaveClass(/hidden/);
   await expect(slideSection).toHaveClass(/hidden/);
@@ -53,8 +55,9 @@ test('toggles format-specific render settings when rich text format changes', as
   await expect(gmailHint).toHaveClass(/hidden/);
 
   await richTextFormat.selectOption('slide-16-9');
+  await expect(tableSection).toBeVisible();
 
-  await expect(tableStyleSection).not.toHaveClass(/hidden/);
+  await expect(appearance).toBeVisible();
   await expect(documentSection).toHaveClass(/hidden/);
   await expect(extraSection).toHaveClass(/hidden/);
   await expect(slideSection).not.toHaveClass(/hidden/);
@@ -64,7 +67,7 @@ test('toggles format-specific render settings when rich text format changes', as
 
   await richTextFormat.selectOption('gmail-printable');
 
-  await expect(tableStyleSection).not.toHaveClass(/hidden/);
+  await expect(appearance).toBeVisible();
   await expect(documentSection).not.toHaveClass(/hidden/);
   await expect(extraSection).not.toHaveClass(/hidden/);
   await expect(slideSection).toHaveClass(/hidden/);
@@ -73,7 +76,7 @@ test('toggles format-specific render settings when rich text format changes', as
 
   await richTextFormat.selectOption('sop');
 
-  await expect(tableStyleSection).not.toHaveClass(/hidden/);
+  await expect(appearance).toBeVisible();
   await expect(documentSection).not.toHaveClass(/hidden/);
   await expect(extraSection).not.toHaveClass(/hidden/);
   await expect(slideSection).toHaveClass(/hidden/);
@@ -92,7 +95,7 @@ test('keeps rich text format selection after reload', async ({ page }) => {
   await page.locator('#sop-settings-btn').click();
 
   await expect(page.locator('#rich-text-format')).toHaveValue('plain');
-  await expect(page.locator('#render-settings-table-style-section')).toHaveClass(/hidden/);
+  await expect(page.locator('#appearance-palette')).toBeVisible();
   await expect(page.locator('#sop-top-heading-hint')).toHaveClass(/hidden/);
 });
 

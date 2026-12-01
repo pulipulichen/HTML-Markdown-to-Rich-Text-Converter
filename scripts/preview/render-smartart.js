@@ -7,7 +7,7 @@ import { layoutMermaid } from "./mermaid-flowchart.js";
 export { parseSizeRatio };
 const ROW_GAP = 36;
 const COLUMN_GAP = 12;
-import { getCardColors } from "./smartart-palettes.js";
+import { COLOR_PROGRESSIONS, getCardColors } from "./smartart-palettes.js";
 const layouts=Object.freeze({row:"row",rows:"row",column:"column",columns:"column",col:"column"});
 function listTree(list) {
     return Array.from(list.children).filter(li=>li.matches("li")).map((li,index)=>{
@@ -56,8 +56,11 @@ export function layoutFigure(context, source, { layout, variant, options = {} },
     const availableWidth = FIGURE_WIDTH - PADDING * 2;
     const availableHeight = figureHeight - PADDING * 2;
     const sharedSize = parseSizeRatio(options.layout?.size ?? options.size);
-    const ratio = sharedSize ?? parseSizeRatio(options.layout?.width, parseSizeRatio(options.width, parseSizeRatio(profile.figureWidth, 1)));
-    const heightRatio = sharedSize ?? parseSizeRatio(options.layout?.height, parseSizeRatio(options.height, parseSizeRatio(profile.figureHeight)));
+    const sizeOption = (axis, fallback) => [options.layout?.[axis], options[axis]]
+        .map(value => value === "auto" ? value : parseSizeRatio(value))
+        .find(value => value !== undefined) ?? fallback;
+    const ratio = sharedSize ?? parseSizeRatio(sizeOption("width", profile.figureWidth), 1);
+    const heightRatio = sharedSize ?? parseSizeRatio(sizeOption("height", profile.figureHeight));
     const width = Math.max(24, availableWidth * ratio);
     const origin = (FIGURE_WIDTH - width) / 2;
     const gap = Math.min(COLUMN_GAP, width / 12);
@@ -65,14 +68,20 @@ export function layoutFigure(context, source, { layout, variant, options = {} },
     const cardWidth = isColumn
         ? (width - gap * (columnCount - 1)) / columnCount
         : width * (stagger ? 0.9 : 1);
-    const baseFont = Math.min(isColumn ? 24 : 34, cardWidth / (isColumn ? 5 : 4));
+    const fontSizePoints = Number(options.fontSize);
+    const maxFont = Number.isFinite(fontSizePoints) && fontSizePoints >= 6 && fontSizePoints <= 96
+        ? fontSizePoints * .75 : profile.figureFontSize;
+    const baseFont = Math.min(maxFont ?? (isColumn ? 24 : 34), cardWidth / (isColumn ? 5 : 4));
+    const progression = COLOR_PROGRESSIONS.includes(options.colorProgression)
+        ? options.colorProgression : profile.figureProgression;
+    const color = options.color ?? profile.figureColor;
     const highlight = options.highlight ?? (isAgenda ? 1 : 0);
     const shapes = [];
     let y = PADDING;
 
     if (title) {
         const maxTitleHeight = availableHeight * 0.3;
-        let titleSize = Math.min(36, width / 4);
+        let titleSize = Math.min(maxFont ?? 36, width / 4);
         const titlePadding = Math.min(8, width / 8);
         let lines, height;
         do {
@@ -95,7 +104,7 @@ export function layoutFigure(context, source, { layout, variant, options = {} },
     if (items.length > 128 || layoutDiagram && items.length > 64) throw new Error("diagramItemLimit");
     if (layoutDiagram) {
         const box = { x: origin, y, width, height: target };
-        shapes.push(...layoutDiagram({ context, box, items, options, direction, color: options.color ?? profile.figureColor }));
+        shapes.push(...layoutDiagram({ context, box, items, options, direction, color, progression, maxFont }));
         return { width: FIGURE_WIDTH, height: figureHeight, aspectRatio, fontFace: FONT_FACE, title, items,
             labels: items.map(item => item.text), shapes };
     }
@@ -153,7 +162,7 @@ export function layoutFigure(context, source, { layout, variant, options = {} },
             const slopeIndex = direction === "19" ? row.cards.length - offset - 1 : offset;
             const cardY = y + (columnSlope ? slopeRoom * slopeIndex / Math.max(1, row.cards.length - 1) : 0);
             const { stroke, fill, textColor, badgeFill, badgeColor } = getCardColors(
-                options.color ?? profile.figureColor, index, items.length, index + 1 === highlight
+                color, index, items.length, index + 1 === highlight, progression
             );
             const progress = (direction === "91" ? items.length - index - 1 : index) / Math.max(1, items.length - 1);
             const x = origin + (stagger ? progress * (width - cardWidth) : offset * (cardWidth + gap));

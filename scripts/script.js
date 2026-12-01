@@ -1,3 +1,4 @@
+import { bindAppearance } from "./modules/editor/appearance.js";
 import { onLanguageChange, t } from "./modules/i18n.js";
 import {
     loadInitialContent,
@@ -5,7 +6,6 @@ import {
     loadPasteMode,
     loadRichTextFormat,
     updateRichTextFormatUI,
-    loadTableStyle,
     loadCodeBlockToTable,
     loadBlankLineAfterTables,
     loadRemoveHeadingBold,
@@ -14,8 +14,6 @@ import {
     loadSlideTextFontSize,
     loadSlideApplyTableColorsToText,
     loadSlideHeaderType,
-    loadSlideTableWidth,
-    loadSlideTableHeight,
     loadParagraphLineHeight,
     loadPreviewFont,
     MARKDOWN_CONTENT_KEY
@@ -39,7 +37,6 @@ const {
     pasteCleanCloseBtn,
     pasteCleanCloseIconBtn,
     pasteCleanCheckboxes,
-    tableStyleSelect,
     codeBlockToTableCheckbox,
     blankLineAfterTablesCheckbox,
     removeHeadingBoldCheckbox,
@@ -48,8 +45,6 @@ const {
     slideTextFontSizeSelect,
     slideApplyTableColorsToTextCheckbox,
     slideHeaderTypeSelect,
-    slideTableWidthSelect,
-    slideTableHeightSelect,
     paragraphLineHeightSelect,
     previewFontSelect,
     sopSettingsBtn,
@@ -65,6 +60,7 @@ const {
     showEditorToast,
     refreshLocalizedRuntimeText
 } = createEditorSync({
+    getAppearance: () => getAppearance(),
     markdownInput: elements.markdownInput,
     previewArea: elements.previewArea,
     copyBtn: elements.copyBtn,
@@ -79,12 +75,12 @@ const {
     slideTextFontSizeSelect: elements.slideTextFontSizeSelect,
     slideApplyTableColorsToTextCheckbox: elements.slideApplyTableColorsToTextCheckbox,
     slideHeaderTypeSelect: elements.slideHeaderTypeSelect,
-    slideTableWidthSelect: elements.slideTableWidthSelect,
-    slideTableHeightSelect: elements.slideTableHeightSelect,
     paragraphLineHeightSelect: elements.paragraphLineHeightSelect,
     messageBox: elements.messageBox,
     t
 });
+
+const getAppearance = bindAppearance(t, updateEditorPreview);
 
 bindSopSettingsModal({
     modal: sopSettingsModal,
@@ -117,13 +113,10 @@ window.addEventListener("load", async () => {
     loadSlideTextFontSize(slideTextFontSizeSelect);
     loadSlideApplyTableColorsToText(slideApplyTableColorsToTextCheckbox);
     loadSlideHeaderType(slideHeaderTypeSelect);
-    loadSlideTableWidth(slideTableWidthSelect);
-    loadSlideTableHeight(slideTableHeightSelect);
     loadParagraphLineHeight(paragraphLineHeightSelect, elements.previewArea);
     loadPreviewFont(previewFontSelect, elements.previewArea);
     loadPasteMode(pasteModeSelect);
     loadPasteCleanOptions(pasteCleanCheckboxes);
-    loadTableStyle(tableStyleSelect);
     await loadInitialContent(markdownInput, t);
     updateEditorPreview();
     refreshLocalizedRuntimeText();
