@@ -39,18 +39,29 @@ test('diagram defaults update live, reset, and yield to directive options', asyn
   const input = page.locator('#markdown-input');
   await input.fill('::: smartart\n- 甲\n- 乙\n:::');
   const image = page.locator('.smartart-image');
-  const original = await image.getAttribute('src');
+  // Sample a solid fill away from the label so late web-font loads cannot change the assertion.
+  const cardFill = () => image.evaluate(async preview => {
+    await preview.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = preview.naturalWidth;
+    canvas.height = preview.naturalHeight;
+    const context = canvas.getContext('2d');
+    context.drawImage(preview, 0, 0);
+    return Array.from(context.getImageData(Math.floor(canvas.width / 6), Math.floor(canvas.height / 9), 1, 1).data);
+  });
+  const blue = [207, 226, 243, 255];
+  const green = [217, 234, 211, 255];
+  await expect.poll(cardFill).toEqual(blue);
   await page.locator('#sop-settings-btn').click();
   await expect(page.locator('#sop-settings-modal #rich-text-format')).toHaveValue('slide-4-3');
   await page.locator('#smartart-color').selectOption('green');
-  await expect(image).not.toHaveAttribute('src', original);
-  const green = await image.getAttribute('src');
+  await expect.poll(cardFill).toEqual(green);
   await input.fill('::: smartart {"color":"blue"}\n- 甲\n- 乙\n:::');
-  await expect(image).toHaveAttribute('src', original);
+  await expect.poll(cardFill).toEqual(blue);
   await input.fill('::: smartart\n- 甲\n- 乙\n:::');
-  await expect(image).toHaveAttribute('src', green);
+  await expect.poll(cardFill).toEqual(green);
   await page.locator('#smartart-reset').click();
-  await expect(image).toHaveAttribute('src', original);
+  await expect.poll(cardFill).toEqual(blue);
   await expect(page.locator('#smartart-color')).toHaveValue('blue');
   await page.locator('#sop-settings-close-btn').click();
   await expect(page.locator('.editor-toolbar #rich-text-format')).toHaveValue('slide-4-3');
