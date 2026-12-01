@@ -4,7 +4,10 @@ const PPTX_LIBRARY_INTEGRITY = "sha384-qb0Xhi7LLYpvW1HCK6oMrmDLSY9sy7vwm6ZlV6Kjt
 const PRESENTATION_NS = "http://schemas.openxmlformats.org/presentationml/2006/main";
 const DRAWING_NS = "http://schemas.openxmlformats.org/drawingml/2006/main";
 const EMU_PER_INCH = 914400;
-const PAGE_HEIGHT = 7.5;
+// Match the physical canvas of native Google Slides, not PowerPoint LAYOUT_WIDE.
+const PAGE_WIDTH = 10;
+const WIDESCREEN_HEIGHT = 5.625;
+const STANDARD_HEIGHT = 7.5;
 let pptxLibraryLoad;
 
 function loadPptxLibrary() {
@@ -26,11 +29,11 @@ function loadPptxLibrary() {
     return pptxLibraryLoad;
 }
 
-function addFigureSlide(presentation, figure, pageWidth) {
+function addFigureSlide(presentation, figure, pageWidth, pageHeight) {
     const slide = presentation.addSlide();
-    const scale = Math.min(pageWidth / figure.width, PAGE_HEIGHT / figure.height);
+    const scale = Math.min(pageWidth / figure.width, pageHeight / figure.height);
     const x = (pageWidth - figure.width * scale) / 2;
-    const y = (PAGE_HEIGHT - figure.height * scale) / 2;
+    const y = (pageHeight - figure.height * scale) / 2;
     const toPoints = value => value * scale * 72;
 
     for (const shape of figure.shapes) {
@@ -104,11 +107,12 @@ export async function downloadSmartArtPptx(figures) {
     const filename = smartArtFilename(figures);
     await loadPptxLibrary();
     const presentation = new window.PptxGenJS();
-    const pageWidth = figures[0]?.aspectRatio === "4:3" ? 10 : 40 / 3;
-    presentation.defineLayout({ name: "SMARTART", width: pageWidth, height: PAGE_HEIGHT });
+    const pageWidth = PAGE_WIDTH;
+    const pageHeight = figures[0]?.aspectRatio === "4:3" ? STANDARD_HEIGHT : WIDESCREEN_HEIGHT;
+    presentation.defineLayout({ name: "SMARTART", width: pageWidth, height: pageHeight });
     presentation.layout = "SMARTART";
     presentation.title = "Markdown SmartArt";
-    const bounds = figures.map(figure => addFigureSlide(presentation, figure, pageWidth));
+    const bounds = figures.map(figure => addFigureSlide(presentation, figure, pageWidth, pageHeight));
     const archive = await window.JSZip.loadAsync(await presentation.write({ outputType: "arraybuffer" }));
 
     await Promise.all(bounds.map(async (figureBounds, index) => {

@@ -261,3 +261,58 @@ test('slide ratios, percentage sizes and mixed aspect ratios share geometry', as
   },file.toString('base64'));
   expect(dimensions).toEqual([9144000,6858000]);
 });
+
+test('Google Slides widescreen export matches native page size and scaled editable geometry', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#markdown-input').fill([
+    '::: smartart {"color":"green","width":"90%","height":"90%"}',
+    '1. 知識獲取篇', '2. 文獻探索篇', '3. 語意分析篇', '4. 學術倫理篇', ':::'
+  ].join('\n'));
+  await expect(page.locator('.smartart-image')).toHaveCount(1);
+  const model = await page.evaluate(async () => {
+    const { layoutFigure } = await import('./scripts/preview/render-smartart.js');
+    const figure = document.querySelector('figure[data-smartart]');
+    return layoutFigure(document.createElement('canvas').getContext('2d'),
+      figure.querySelector('.smartart-source'), parseSmartArtOptions(figure.dataset.smartart));
+  });
+  const event = page.waitForEvent('download');
+  await page.locator('#download-smartart-btn').click();
+  const file = await readFile(await (await event).path());
+  const result = await page.evaluate(async base64 => {
+    const archive = await window.JSZip.loadAsync(base64, {base64:true});
+    const parse = async path => new DOMParser().parseFromString(await archive.file(path).async('string'), 'application/xml');
+    const presentation = await parse('ppt/presentation.xml');
+    const size = presentation.getElementsByTagName('p:sldSz')[0];
+    const slide = await parse('ppt/slides/slide1.xml');
+    const group = slide.getElementsByTagName('p:grpSp')[0];
+    const attrs = (node, tag, names) => names.map(name => Number(node.getElementsByTagName(tag)[0].getAttribute(name)));
+    const transform = group.getElementsByTagName('a:xfrm')[0];
+    return {
+      pageSize: [Number(size.getAttribute('cx')), Number(size.getAttribute('cy'))],
+      group: [...attrs(transform, 'a:off', ['x','y']), ...attrs(transform, 'a:ext', ['cx','cy'])],
+      child: [...attrs(transform, 'a:chOff', ['x','y']), ...attrs(transform, 'a:chExt', ['cx','cy'])],
+      shapes: Array.from(group.getElementsByTagName('p:sp'), shape => ({
+        box: [...attrs(shape,'a:off',['x','y']), ...attrs(shape,'a:ext',['cx','cy'])],
+        font: Number(shape.getElementsByTagName('a:rPr')[0].getAttribute('sz'))
+      })),
+      pictures: slide.getElementsByTagName('p:pic').length
+    };
+  }, file.toString('base64'));
+  expect(result.pageSize).toEqual([9144000,5143500]);
+  expect(result.pictures).toBe(0);
+  expect(result.shapes).toHaveLength(8);
+  expect(result.child).toEqual(result.group);
+  const scale = 9144000 / model.width;
+  for (const [i, shape] of model.shapes.entries()) {
+    const exported = result.shapes[i];
+    for (const [j, value] of [shape.x,shape.y,shape.width,shape.height].entries()) {
+      expect(Math.abs(exported.box[j] - value * scale)).toBeLessThanOrEqual(2);
+    }
+    expect(Math.abs(exported.font - shape.fontSize * scale / 914400 * 7200)).toBeLessThanOrEqual(100);
+  }
+  const [x,y,w,h] = result.group;
+  expect(x).toBeGreaterThanOrEqual(0);
+  expect(y).toBeGreaterThanOrEqual(0);
+  expect(x+w).toBeLessThanOrEqual(result.pageSize[0]);
+  expect(y+h).toBeLessThanOrEqual(result.pageSize[1]);
+});
