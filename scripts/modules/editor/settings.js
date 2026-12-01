@@ -1,3 +1,4 @@
+import { t } from "../i18n.js";
 export const TOP_HEADING_LEVEL_KEY = "top_heading_level";
 export const RICH_TEXT_FORMAT_KEY = "rich_text_format";
 export const PASTE_MODE_KEY = "paste_mode";
@@ -336,7 +337,7 @@ export function updateRichTextFormatUI(richTextFormatSelect, renderSettingsEleme
             for (const option of select?.options || []) {
                 const px = profile["table" + axis][option.value];
                 if (px) {
-                    const label = (option.value === "full" ? "Full" : "Half") + " (" + px + ")";
+                    const label = t("controls." + (option.value === "full" ? "sizeFullPx" : "sizeHalfPx"), { px });
                     option.textContent = label;
                     // Keep dynamically computed values during language changes.
                     option.removeAttribute("data-i18n");

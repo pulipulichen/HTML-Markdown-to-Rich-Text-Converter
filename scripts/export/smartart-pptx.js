@@ -49,7 +49,8 @@ function addFigureSlide(presentation, figure, pageWidth, pageHeight) {
             h: shape.height * scale,
             shape: presentation.ShapeType[shape.kind || "rect"] || presentation.ShapeType.rect,
             isTextBox: !fill,
-            fill: fill ? { color: fill } : undefined,
+            fill: fill ? { color: fill, transparency: typeof shape.opacity === "number" ? 100*(1-Math.max(0,Math.min(1,shape.opacity))) : undefined } : undefined,
+            rotate: shape.rotate || 0,
             line: stroke ? { color: stroke, width: toPoints(Math.min(2, shape.width / 4, shape.height / 4)) } : undefined,
             shadow: shadow ? { type: "outer", color: "0f172a", opacity: 0.32, blur: toPoints(3), angle: 90, offset: toPoints(2) } : undefined,
             fontFace: figure.fontFace,
@@ -104,8 +105,8 @@ export function smartArtFilename(figures, now = new Date()) {
     return timestamp + "-" + summary + (chars.length > 20 ? "..." : "") + ".pptx";
 }
 
-export async function downloadSmartArtPptx(figures) {
-    const filename = smartArtFilename(figures);
+export async function createSmartArtPptxBlob(figures) {
+    if (!figures.length) throw new Error("No diagrams");
     await loadPptxLibrary();
     const presentation = new window.PptxGenJS();
     const { widthIn: pageWidth, heightIn: pageHeight } = OutputProfiles.forAspect(figures[0]?.aspectRatio);
@@ -115,19 +116,29 @@ export async function downloadSmartArtPptx(figures) {
     const bounds = figures.map(figure => addFigureSlide(presentation, figure, pageWidth, pageHeight));
     const archive = await window.JSZip.loadAsync(await presentation.write({ outputType: "arraybuffer" }));
 
+    const presentationPath = "ppt/presentation.xml";
+    const presentationXml = new DOMParser().parseFromString(await archive.file(presentationPath).async("string"), "application/xml");
+    const slideSize = presentationXml.getElementsByTagNameNS(PRESENTATION_NS, "sldSz")[0];
+    slideSize.setAttribute("type", figures[0]?.aspectRatio === "4:3" ? "screen4x3" : "screen16x9");
+    archive.file(presentationPath, new XMLSerializer().serializeToString(presentationXml));
+
     await Promise.all(bounds.map(async (figureBounds, index) => {
         const path = `ppt/slides/slide${index + 1}.xml`;
         const xml = await archive.file(path).async("string");
         archive.file(path, groupSlideShapes(xml, figureBounds));
     }));
 
-    const blob = await archive.generateAsync({ type: "blob", mimeType: PPTX_MIME_TYPE, compression: "DEFLATE" });
+    return archive.generateAsync({ type: "blob", mimeType: PPTX_MIME_TYPE, compression: "DEFLATE" });
+}
+
+export async function downloadSmartArtPptx(figures) {
+    const filename = smartArtFilename(figures);
+    const blob = await createSmartArtPptxBlob(figures);
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
     link.download = filename;
     document.body.append(link);
     link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setTimeout(() => { link.remove(); URL.revokeObjectURL(url); }, 10000);
 }

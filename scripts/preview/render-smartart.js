@@ -11,6 +11,7 @@ function listTree(list) {
         const copy=li.cloneNode(true);
         copy.querySelectorAll("ul,ol").forEach(child=>child.remove());
         return {text:getLabel(copy),number:list.tagName==="OL"?String(list.start+index):"",
+            images:Array.from(copy.querySelectorAll("img"),img=>({alt:img.alt,source:img.getAttribute("src")})),
             children:Array.from(li.children).filter(el=>el.matches("ul,ol")).flatMap(listTree)};
     });
 }

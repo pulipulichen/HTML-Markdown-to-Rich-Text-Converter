@@ -20,6 +20,8 @@ export const ZH_TW_TRANSLATIONS = {
         richTextFormat: "複製富文本格式",
         richTextFormatSop: "SOP手冊格式",
         richTextFormatPlain: "無格式",
+        sizeFullPx: "Full（{px}）",
+        sizeHalfPx: "Half（{px}）",
         profile: "輸出設定",
         outputMode: "輸出模式",
         outputDoc: "文件",

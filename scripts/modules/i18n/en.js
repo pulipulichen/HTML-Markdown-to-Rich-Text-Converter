@@ -20,6 +20,8 @@ export const EN_TRANSLATIONS = {
         richTextFormat: "Copy Rich Text Format",
         richTextFormatSop: "SOP Manual",
         richTextFormatPlain: "Plain",
+        sizeFullPx: "Full ({px})",
+        sizeHalfPx: "Half ({px})",
         profile: "Profile",
         outputMode: "Output mode",
         outputDoc: "Doc",

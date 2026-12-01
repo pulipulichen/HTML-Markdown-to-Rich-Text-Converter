@@ -4,6 +4,7 @@ import {
     loadTopHeadingLevel,
     loadPasteMode,
     loadRichTextFormat,
+    updateRichTextFormatUI,
     loadTableStyle,
     loadCodeBlockToTable,
     loadBlankLineAfterTables,
@@ -138,5 +139,7 @@ bindMarkdownFileDrop({
 });
 
 onLanguageChange(() => {
+    updateRichTextFormatUI(richTextFormatSelect, renderSettingsElements);
+    updateEditorPreview();
     refreshLocalizedRuntimeText();
 });

@@ -15,3 +15,19 @@ test('slide 4:3 profile changes table and diagram size without rewriting Markdow
   await page.reload();
   await expect(page.locator('#rich-text-format')).toHaveValue('slide-4-3');
 });
+
+test('diagram profile settings persist and explicit Markdown width overrides profile',async({page})=>{
+ await page.goto('/');
+ await page.locator('#output-slide').click();
+ await page.locator('#markdown-input').fill('::: smartart\n- One\n- Two\n:::');
+ await page.locator('#sop-settings-btn').click();
+ await page.locator('#smartart-width').fill('50%');
+ await page.locator('#smartart-width').press('Tab');
+ await page.locator('#smartart-height').fill('70%');
+ await page.locator('#smartart-height').press('Tab');
+ await page.locator('#sop-settings-close-btn').click();
+ await page.reload();
+ await page.locator('#sop-settings-btn').click();
+ await expect(page.locator('#smartart-width')).toHaveValue('50%');
+ await expect(page.locator('#smartart-height')).toHaveValue('70%');
+});
