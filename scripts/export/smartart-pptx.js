@@ -4,7 +4,6 @@ const PPTX_LIBRARY_INTEGRITY = "sha384-qb0Xhi7LLYpvW1HCK6oMrmDLSY9sy7vwm6ZlV6Kjt
 const PRESENTATION_NS = "http://schemas.openxmlformats.org/presentationml/2006/main";
 const DRAWING_NS = "http://schemas.openxmlformats.org/drawingml/2006/main";
 const EMU_PER_INCH = 914400;
-const PAGE_WIDTH = 40 / 3;
 const PAGE_HEIGHT = 7.5;
 let pptxLibraryLoad;
 
@@ -27,13 +26,11 @@ function loadPptxLibrary() {
     return pptxLibraryLoad;
 }
 
-function addFigureSlide(presentation, figure) {
+function addFigureSlide(presentation, figure, pageWidth) {
     const slide = presentation.addSlide();
-    const scale = Math.min((PAGE_WIDTH - 1) / figure.width, (PAGE_HEIGHT - 0.8) / figure.height);
-    const width = figure.width * scale;
-    const height = figure.height * scale;
-    const x = (PAGE_WIDTH - width) / 2;
-    const y = (PAGE_HEIGHT - height) / 2;
+    const scale = Math.min(pageWidth / figure.width, PAGE_HEIGHT / figure.height);
+    const x = (pageWidth - figure.width * scale) / 2;
+    const y = (PAGE_HEIGHT - figure.height * scale) / 2;
     const toPoints = value => value * scale * 72;
 
     for (const shape of figure.shapes) {
@@ -46,7 +43,7 @@ function addFigureSlide(presentation, figure) {
             shape: presentation.ShapeType.rect,
             isTextBox: !fill,
             fill: fill ? { color: fill } : undefined,
-            line: stroke ? { color: stroke, width: toPoints(2) } : undefined,
+            line: stroke ? { color: stroke, width: toPoints(Math.min(2, shape.width / 4, shape.height / 4)) } : undefined,
             shadow: shadow ? { type: "outer", color: "0f172a", opacity: 0.32, blur: toPoints(3), angle: 90, offset: toPoints(2) } : undefined,
             fontFace: figure.fontFace,
             fontSize: toPoints(shape.fontSize),
@@ -61,7 +58,11 @@ function addFigureSlide(presentation, figure) {
             wrap: true
         });
     }
-    return { x, y, width, height };
+    const left = Math.min(...figure.shapes.map(shape => shape.x));
+    const top = Math.min(...figure.shapes.map(shape => shape.y));
+    const right = Math.max(...figure.shapes.map(shape => shape.x + shape.width));
+    const bottom = Math.max(...figure.shapes.map(shape => shape.y + shape.height));
+    return { x: x + left * scale, y: y + top * scale, width: (right - left) * scale, height: (bottom - top) * scale };
 }
 
 function groupSlideShapes(xml, bounds) {
@@ -103,9 +104,11 @@ export async function downloadSmartArtPptx(figures) {
     const filename = smartArtFilename(figures);
     await loadPptxLibrary();
     const presentation = new window.PptxGenJS();
-    presentation.layout = "LAYOUT_WIDE";
+    const pageWidth = figures[0]?.aspectRatio === "4:3" ? 10 : 40 / 3;
+    presentation.defineLayout({ name: "SMARTART", width: pageWidth, height: PAGE_HEIGHT });
+    presentation.layout = "SMARTART";
     presentation.title = "Markdown SmartArt";
-    const bounds = figures.map(figure => addFigureSlide(presentation, figure));
+    const bounds = figures.map(figure => addFigureSlide(presentation, figure, pageWidth));
     const archive = await window.JSZip.loadAsync(await presentation.write({ outputType: "arraybuffer" }));
 
     await Promise.all(bounds.map(async (figureBounds, index) => {

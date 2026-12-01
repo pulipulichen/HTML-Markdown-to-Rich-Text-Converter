@@ -113,6 +113,8 @@ export const EN_TRANSLATIONS = {
         smartArtColor: "SmartArt: Colors",
         smartArtWidth: "SmartArt: Width",
         smartArtCombined: "SmartArt: Color and width",
+        smartArtAspect: "SmartArt: 4:3 and percentages",
+        smartArtHeight: "SmartArt: 16:9 and height",
         smartArtColumn: "SmartArt: Columns"
     },
     confirm: {

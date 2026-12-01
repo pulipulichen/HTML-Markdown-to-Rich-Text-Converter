@@ -43,6 +43,8 @@
 
 色盤採 Google Slides 標準色階（[HEX 參考](https://kierandixon.com/google-sheets-colors/)），支援 dark-red、red、orange、yellow、green、cyan、cornflower-blue、blue、purple、magenta、gray/grey、black；舊名稱 olive、teal、violet、pink、brown 分別映射至 green、cyan、purple、magenta、orange。預設 blue 的 RGB 與舊版不同。可用 `color: {palette: 'orange', reverse: true, sequential: true, invert: false}` 調整色階；invert: false 會互換色塊與底色。
 
+使用 `::: smartart {"aspectRatio":"4:3","width":"90%","height":"70%"}` 切換為 4:3 投影片（預設 16:9）。寬高接受大於 0 且小於等於 1 的比例數值，或含小數的百分比字串。寬度以投影片可用寬度為基準；高度以扣除標題與頁邊距後的剩餘高度為基準。未指定或無效高度採自動高度並限制在畫布內，無效寬度採全寬。巢狀 `layout.width`、`layout.height` 優先。最小寬高分別為 24px、1px。整份 PPTX 與預覽均採第一個明確指定且有效的比例，若無則採 16:9；圖形仍為可編輯群組。
+
 「載入範例」下拉選單提供一般 Markdown 和 SmartArt 範例。下載檔名使用瀏覽器本機時間與最多 20 個 Unicode 字元的項目摘要。
 
 ## 技術堆疊

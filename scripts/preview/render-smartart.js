@@ -39,7 +39,19 @@ function wrapText(context, text, maxWidth) {
     });
 }
 
-export function layoutFigure(context, source, { layout, variant, options = {} }) {
+export function parseSizeRatio(value, fallback) {
+    if (typeof value === "string" && /^\s*(?:\d+(?:\.\d+)?|\.\d+)\s*%\s*$/.test(value)) {
+        value = parseFloat(value) / 100;
+    }
+    return typeof value === "number" && Number.isFinite(value) && value > 0 && value <= 1 ? value : fallback;
+}
+
+export function resolveAspectRatio(configs) {
+    return configs.map(config => config?.options?.aspectRatio)
+        .find(ratio => ratio === "4:3" || ratio === "16:9") || "16:9";
+}
+
+export function layoutFigure(context, source, { layout, variant, options = {} }, aspectRatio = resolveAspectRatio([{ options }])) {
     options = options && typeof options === 'object' ? options : {};
     const heading = source.querySelector("h1, h2, h3, h4, h5, h6");
     const title = heading ? getLabel(heading) : "";
@@ -56,10 +68,11 @@ export function layoutFigure(context, source, { layout, variant, options = {} })
     const isColumn = ["column", "columns", "col"].includes(variant);
     const direction = typeof options.layout === "string" ? options.layout : options.layout?.direction;
     const stagger = !isColumn && direction !== "82" && items.length > 1;
+    const figureHeight = FIGURE_WIDTH * (aspectRatio === "4:3" ? 3 / 4 : 9 / 16);
     const availableWidth = FIGURE_WIDTH - PADDING * 2;
-    const requestedWidth = options.layout?.width ?? options.width;
-    const ratio = typeof requestedWidth === "number" && requestedWidth > 0 && requestedWidth <= 1 ? requestedWidth : 1;
-    // A small physical floor keeps native shapes and text measurable.
+    const availableHeight = figureHeight - PADDING * 2;
+    const ratio = parseSizeRatio(options.layout?.width ?? options.width, 1);
+    const heightRatio = parseSizeRatio(options.layout?.height ?? options.height);
     const width = Math.max(24, availableWidth * ratio);
     const origin = (FIGURE_WIDTH - width) / 2;
     const gap = Math.min(COLUMN_GAP, width / 12);
@@ -67,36 +80,69 @@ export function layoutFigure(context, source, { layout, variant, options = {} })
     const cardWidth = isColumn
         ? (width - gap * (columnCount - 1)) / columnCount
         : width * (stagger ? 0.9 : 1);
-    const fontSize = Math.min(isColumn ? 24 : 34, cardWidth / (isColumn ? 5 : 4));
-    const textPadding = Math.min(14, cardWidth / 12);
+    const baseFont = Math.min(isColumn ? 24 : 34, cardWidth / (isColumn ? 5 : 4));
     const highlight = options.highlight ?? (isAgenda ? 1 : 0);
     const shapes = [];
     let y = PADDING;
 
     if (title) {
-        const titleSize = Math.min(36, width / 4);
-        context.font = `bold ${titleSize}px ${FONT_FAMILY}`;
-        const lines = wrapText(context, title, width - Math.min(16, width / 4));
-        const height = lines.length * titleSize * 1.25 + 12;
+        const maxTitleHeight = availableHeight * 0.3;
+        let titleSize = Math.min(36, width / 4);
+        const titlePadding = Math.min(8, width / 8);
+        let lines, height;
+        do {
+            context.font = `bold ${titleSize}px ${FONT_FAMILY}`;
+            lines = wrapText(context, title, width - titlePadding * 2);
+            height = lines.length * titleSize * 1.25 + Math.min(12, titleSize / 2);
+            if (height <= maxTitleHeight) break;
+            titleSize *= 0.8;
+        } while (titleSize > 0.01);
         shapes.push({
-            x: origin, y, width, height, lines, fontSize: titleSize, bold: true, textPadding,
-            textColor: isAgenda ? "783f04" : "1f2937"
+            x: origin, y, width, height: Math.min(height, maxTitleHeight), lines, fontSize: titleSize,
+            bold: true, textPadding: titlePadding, textColor: isAgenda ? "783f04" : "1f2937"
         });
-        y += height + 20;
+        y += Math.min(height, maxTitleHeight) + Math.min(20, availableHeight * 0.05);
     }
 
-    context.font = `${fontSize}px ${FONT_FAMILY}`;
-    for (let start = 0; start < items.length; start += columnCount) {
-        const row = items.slice(start, start + columnCount).map((item, offset) => {
-            const index = start + offset;
-            const badgeWidth = item.number && !isColumn ? Math.min(80, cardWidth * 0.24) : 0;
-            const badgeHeight = item.number && isColumn ? Math.min(45, fontSize * 2) : 0;
-            const lines = wrapText(context, item.text, cardWidth - badgeWidth - textPadding * 2);
-            return { ...item, index, badgeWidth, badgeHeight, lines };
-        });
-        const height = Math.max(isColumn ? 112 : 82, ...row.map(card => card.lines.length * fontSize * 1.25 + card.badgeHeight + 24));
+    const remaining = figureHeight - PADDING - y;
+    // Width is independent of height. A small floor prevents zero-size native shapes.
+    const target = heightRatio === undefined ? remaining : Math.max(1, remaining * heightRatio);
+    function measure(factor) {
+        const fontSize = baseFont * factor;
+        const textPadding = Math.min(14, cardWidth / 12) * factor;
+        const rowGap = (isColumn ? COLUMN_GAP : ROW_GAP) * factor;
+        context.font = `${fontSize}px ${FONT_FAMILY}`;
+        const rows = [];
+        for (let start = 0; start < items.length; start += columnCount) {
+            const cards = items.slice(start, start + columnCount).map((item, offset) => {
+                const badgeWidth = item.number && !isColumn ? Math.min(80, cardWidth * 0.24) : 0;
+                const badgeHeight = item.number && isColumn ? Math.min(45, fontSize * 2) : 0;
+                const lines = wrapText(context, item.text, cardWidth - badgeWidth - textPadding * 2);
+                return { ...item, index: start + offset, badgeWidth, badgeHeight, lines };
+            });
+            const height = Math.max((isColumn ? 112 : 82) * factor,
+                ...cards.map(card => card.lines.length * fontSize * 1.25 + card.badgeHeight + 24 * factor));
+            rows.push({ cards, height });
+        }
+        const total = rows.reduce((sum, row) => sum + row.height, 0) + rowGap * (rows.length - 1);
+        return { rows, fontSize, textPadding, rowGap, total };
+    }
 
-        row.forEach((card, offset) => {
+    let measured = measure(1);
+    if (measured.total > target) {
+        let low = 0, high = 1;
+        for (let iteration = 0; iteration < 24; iteration++) {
+            const mid = (low + high) / 2;
+            if (measure(mid).total <= target) low = mid;
+            else high = mid;
+        }
+        measured = measure(low || Number.EPSILON);
+    }
+    const { rows, fontSize, textPadding, rowGap, total } = measured;
+    const extraPerRow = heightRatio === undefined ? 0 : Math.max(0, target - total) / rows.length;
+    for (const row of rows) {
+        const height = row.height + extraPerRow;
+        row.cards.forEach((card, offset) => {
             const { index, badgeWidth, badgeHeight } = card;
             const { stroke, fill, textColor, badgeFill, badgeColor } = getCardColors(
                 options.color, index, items.length, index + 1 === highlight
@@ -115,11 +161,11 @@ export function layoutFigure(context, source, { layout, variant, options = {} })
                 });
             }
         });
-        y += height + (isColumn ? COLUMN_GAP : ROW_GAP);
+        y += height + rowGap;
     }
 
-    const height = y - (isColumn ? COLUMN_GAP : ROW_GAP) + PADDING;
-    return { width: FIGURE_WIDTH, height, fontFace: FONT_FACE, title, labels: items.map(item => item.text), shapes };
+    return { width: FIGURE_WIDTH, height: figureHeight, aspectRatio, fontFace: FONT_FACE, title,
+        labels: items.map(item => item.text), shapes };
 }
 
 function drawFigure(canvas, context, figure) {
@@ -144,8 +190,9 @@ function drawFigure(canvas, context, figure) {
         }
         if (stroke) {
             context.strokeStyle = `#${stroke}`;
-            context.lineWidth = 2;
-            context.strokeRect(x + 1, y + 1, width - 2, height - 2);
+            const lineWidth = Math.min(2, width / 4, height / 4);
+            context.lineWidth = lineWidth;
+            context.strokeRect(x + lineWidth / 2, y + lineWidth / 2, width - lineWidth, height - lineWidth);
         }
         context.font = `${bold ? "bold " : ""}${fontSize}px ${FONT_FAMILY}`;
         context.fillStyle = `#${textColor}`;
@@ -161,7 +208,10 @@ export function renderSmartArtFigures(previewArea) {
     if (typeof parseSmartArtOptions === "undefined") {
         return [];
     }
-    return Array.from(previewArea.querySelectorAll("figure[data-smartart]")).flatMap(figure => {
+    const figures = Array.from(previewArea.querySelectorAll("figure[data-smartart]"));
+    const configs = figures.map(figure => parseSmartArtOptions(figure.dataset.smartart));
+    const aspectRatio = resolveAspectRatio(configs);
+    return figures.flatMap((figure, index) => {
         const source = figure.querySelector(":scope > .smartart-source");
         if (!source) {
             return [];
@@ -171,7 +221,7 @@ export function renderSmartArtFigures(previewArea) {
         if (!context) {
             return [];
         }
-        const model = layoutFigure(context, source, parseSmartArtOptions(figure.dataset.smartart));
+        const model = layoutFigure(context, source, configs[index], aspectRatio);
         if (!model) {
             return [];
         }

@@ -113,6 +113,8 @@ export const ZH_TW_TRANSLATIONS = {
         smartArtColor: "SmartArt：色盤",
         smartArtWidth: "SmartArt：寬度",
         smartArtCombined: "SmartArt：顏色與寬度",
+        smartArtAspect: "SmartArt：4:3 與百分比",
+        smartArtHeight: "SmartArt：16:9 與高度",
         smartArtColumn: "SmartArt：欄式排列"
     },
     confirm: {

@@ -135,7 +135,7 @@ test('demo selection loads only after confirmation and can be repeated', async (
   const input = page.locator('#markdown-input');
   const select = page.locator('#load-default-markdown-btn');
   await input.fill('Keep this text');
-  await expect(select.locator('option')).toHaveCount(7);
+  await expect(select.locator('option')).toHaveCount(9);
   page.once('dialog', dialog => dialog.dismiss());
   await select.selectOption('smartArtCombined');
   await expect(input).toHaveValue('Keep this text');
@@ -208,4 +208,56 @@ test('PNG and grouped PPTX retain the centered width and palette', async ({ page
     expect(model.shapes).toBe(4);
     expect(model.pictures).toBe(0);
   }
+});
+
+test('slide ratios, percentage sizes and mixed aspect ratios share geometry', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const { layoutFigure, resolveAspectRatio } = await import('./scripts/preview/render-smartart.js');
+    const source = document.createElement('div');
+    source.innerHTML = '<h1>標題</h1><ol><li>第一項長文字測試</li><li>第二項</li><li>第三項</li><li>第四項</li></ol>';
+    const ctx = document.createElement('canvas').getContext('2d');
+    const models = ['16:9','4:3'].map(aspectRatio => {
+      const make = options => layoutFigure(ctx, source, {options:{aspectRatio,...options}});
+      const numeric = make({width:0.9,height:0.7});
+      const percent = make({width:'90%',height:'70%'});
+      const smaller = make({width:'90%',height:'35%'});
+      const invalid = make({width:'120%',height:'0%'});
+      const defaults = make({});
+      const cardSpan = model => Math.max(...model.shapes.map(s=>s.y+s.height))-model.shapes[1].y;
+      return {
+        ratio:numeric.width/numeric.height,
+        equivalent:JSON.stringify(numeric)===JSON.stringify(percent),
+        heightRatio:cardSpan(smaller)/cardSpan(numeric),
+        invalid:JSON.stringify(invalid)===JSON.stringify(defaults),
+        fits:numeric.shapes.every(s=>s.x>=0&&s.y>=0&&s.x+s.width<=numeric.width+0.001&&s.y+s.height<=numeric.height+0.001),
+        decimal:JSON.stringify(make({width:'75.5%',height:0.7}))===JSON.stringify(make({width:0.755,height:'70%'}))
+      };
+    });
+    return {models, mixed:resolveAspectRatio([{options:{}},{options:{aspectRatio:'4:3'}},{options:{aspectRatio:'16:9'}}])};
+  });
+  expect(result.mixed).toBe('4:3');
+  for (const [index,model] of result.models.entries()) {
+    expect(model.ratio).toBeCloseTo(index===0?16/9:4/3);
+    expect(model.equivalent).toBe(true);
+    expect(model.heightRatio).toBeCloseTo(0.5);
+    expect(model.invalid).toBe(true);
+    expect(model.fits).toBe(true);
+    expect(model.decimal).toBe(true);
+  }
+  await page.locator('#markdown-input').fill('::: smartart {"aspectRatio":"4:3","width":"90%","height":"70%"}\n1. 甲\n2. 乙\n:::\n\n::: smartart {"aspectRatio":"16:9"}\n1. 丙\n2. 丁');
+  const images = page.locator('.smartart-image');
+  await expect(images).toHaveCount(2);
+  const ratios = await images.evaluateAll(nodes => nodes.map(n=>n.width/n.height));
+  for (const ratio of ratios) expect(ratio).toBeCloseTo(4/3, 1);
+  const event = page.waitForEvent('download');
+  await page.locator('#download-smartart-btn').click();
+  const file = await readFile(await (await event).path());
+  const dimensions = await page.evaluate(async base64 => {
+    const archive = await window.JSZip.loadAsync(base64,{base64:true});
+    const xml = new DOMParser().parseFromString(await archive.file('ppt/presentation.xml').async('string'),'application/xml');
+    const size = xml.getElementsByTagName('p:sldSz')[0];
+    return [Number(size.getAttribute('cx')),Number(size.getAttribute('cy'))];
+  },file.toString('base64'));
+  expect(dimensions).toEqual([9144000,6858000]);
 });
