@@ -53,9 +53,8 @@
                 <button id="clear-btn" class="px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-red-600 transition-colors">
                     <span data-i18n="controls.clearContent">Clear</span>
                 </button>
-                <select id="load-default-markdown-btn" aria-label="Load Demo" data-i18n-attr="aria-label:controls.loadDefaultMarkdown" class="max-w-full px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-blue-600 transition-colors bg-white cursor-pointer">
-                    <option value="" data-i18n="controls.loadDefaultMarkdown">Load Demo</option>
-                </select>
+                <button id="load-default-markdown-btn" type="button" aria-haspopup="dialog" aria-controls="demo-dialog" class="px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-blue-600" data-i18n="controls.loadDefaultMarkdown">Load Demo</button>
+                <button id="drawio-import" type="button" aria-haspopup="dialog" aria-controls="drawio-dialog" class="px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-blue-600" data-i18n="controls.drawioImport">Import Draw.io</button>
                 <button id="remove-empty-lines-btn" class="px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-amber-600 transition-colors">
                     <span data-i18n="controls.removeEmptyLines">Remove Empty Lines</span>
                 </button>
@@ -102,6 +101,25 @@
                     </svg>
                     <span data-i18n="controls.renderSettings">Render Settings</span>
                 </button>
+                <div id="output-settings-toolbar">
+                <div id="output-settings-controls" class="flex flex-wrap items-center gap-2 normal-case tracking-normal">
+                    <div role="group" aria-label="Output mode" data-i18n-attr="aria-label:controls.outputMode" class="inline-flex rounded border border-gray-300 overflow-hidden">
+                        <button type="button" id="output-doc" aria-pressed="true" class="px-2 py-1 bg-blue-100 aria-pressed:bg-blue-600 aria-pressed:text-white" data-i18n="controls.outputDoc">Doc</button>
+                        <button type="button" id="output-slide" aria-pressed="false" class="px-2 py-1 bg-white aria-pressed:bg-blue-600 aria-pressed:text-white" data-i18n="controls.outputSlide">Slide</button>
+                    </div>
+                    <select id="rich-text-format" aria-label="Profile" data-i18n-attr="aria-label:controls.profile" class="border border-gray-300 rounded px-2 py-1 bg-white text-gray-700 text-xs normal-case tracking-normal">
+                        <option value="sop" data-i18n="controls.richTextFormatSop">SOP Manual</option>
+                        <option value="plain" data-i18n="controls.richTextFormatPlain">Plain</option>
+                        <option value="slide-16-9" data-i18n="controls.richTextFormatSlide169">Slide 16:9</option>
+                        <option value="gmail-printable" data-i18n="controls.richTextFormatGmailPrintable">Gmail Printable</option>
+                        <option value="slide-4-3" data-i18n="controls.richTextFormatSlide43">Slide 4:3</option>
+                    </select>
+                </div>
+                </div>
+                <button id="download-smartart-btn" type="button" hidden class="ml-auto items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium disabled:opacity-50">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>
+                    <span data-i18n="controls.downloadSmartArt">Download SmartArt PPTX</span>
+                </button>
                 <button id="copy-btn" class="ml-auto flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all shadow-md active:scale-95">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
@@ -127,20 +145,6 @@
         <div class="contents">
             <div class="panel-header bg-gray-100 px-4 py-2 border border-gray-200 border-b-0 text-xs font-semibold text-gray-500 uppercase tracking-wider rounded-t-xl md:col-start-2 md:row-start-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <span data-i18n="panels.previewRichText">Live Preview (Rich Text)</span>
-                <div class="flex flex-wrap items-center gap-2 normal-case tracking-normal">
-                    <div role="group" aria-label="Output mode" data-i18n-attr="aria-label:controls.outputMode" class="inline-flex rounded border border-gray-300 overflow-hidden">
-                        <button type="button" id="output-doc" aria-pressed="true" class="px-2 py-1 bg-blue-100 aria-pressed:bg-blue-600 aria-pressed:text-white" data-i18n="controls.outputDoc">Doc</button>
-                        <button type="button" id="output-slide" aria-pressed="false" class="px-2 py-1 bg-white aria-pressed:bg-blue-600 aria-pressed:text-white" data-i18n="controls.outputSlide">Slide</button>
-                    </div>
-                    <select id="rich-text-format" aria-label="Profile" data-i18n-attr="aria-label:controls.profile" class="border border-gray-300 rounded px-2 py-1 bg-white text-gray-700 text-xs normal-case tracking-normal">
-                        <option value="sop" data-i18n="controls.richTextFormatSop">SOP Manual</option>
-                        <option value="plain" data-i18n="controls.richTextFormatPlain">Plain</option>
-                        <option value="slide-16-9" data-i18n="controls.richTextFormatSlide169">Slide 16:9</option>
-                        <option value="gmail-printable" data-i18n="controls.richTextFormatGmailPrintable">Gmail Printable</option>
-                        <option value="slide-4-3" data-i18n="controls.richTextFormatSlide43">Slide 4:3</option>
-                    </select>
-                </div>
-                <button id="download-smartart-btn" type="button" hidden class="rounded border border-blue-200 bg-white px-3 py-1 text-xs font-semibold normal-case tracking-normal text-blue-700 hover:bg-blue-50 disabled:opacity-50" data-i18n="controls.downloadSmartArt">Download SmartArt PPTX</button>
             </div>
             <div id="preview-area" class="min-h-0 flex-1 overflow-y-auto border border-gray-200 bg-white p-6 shadow-sm prose-sm max-w-none rounded-b-xl md:col-start-2 md:row-start-2">
                 <!-- 解析後的 HTML 會放在這裡 -->
@@ -149,6 +153,42 @@
 
         </div>
     </main>
+
+    <dialog id="drawio-dialog" aria-labelledby="drawio-title" class="rounded-xl border border-gray-200 bg-white shadow-xl">
+        <form method="dialog" class="demo-dialog-layout">
+            <h2 id="drawio-title" class="font-semibold" data-i18n="controls.drawioImport">Import Draw.io</h2>
+            <label class="grid gap-1 text-sm">
+                <span data-i18n="controls.drawioFile">Choose .drawio or .xml</span>
+                <input id="drawio-file" type="file" accept=".drawio,.xml">
+            </label>
+            <label class="grid gap-1 text-sm">
+                <span data-i18n="controls.drawioXml">Paste Draw.io XML</span>
+                <textarea id="drawio-xml" class="border rounded p-2 font-mono" rows="7" maxlength="2000000"></textarea>
+            </label>
+            <p id="drawio-status" role="status" class="text-sm text-amber-700"></p>
+            <footer class="flex justify-end gap-2">
+                <button class="border rounded px-3 py-1" data-i18n="demoPicker.cancel">Cancel</button>
+                <button id="drawio-apply" type="button" class="rounded bg-blue-600 px-3 py-1 text-white" data-i18n="controls.drawioImport">Import Draw.io</button>
+            </footer>
+        </form>
+    </dialog>
+
+    <dialog id="demo-dialog" aria-labelledby="demo-title" class="rounded-xl border border-gray-200 bg-white shadow-xl">
+        <form method="dialog" class="demo-dialog-layout">
+            <header class="flex justify-between items-center gap-2">
+                <h2 id="demo-title" class="font-semibold" data-i18n="controls.loadDefaultMarkdown">Load Demo</h2>
+                <button data-i18n-attr="aria-label:controls.close" aria-label="Close">×</button>
+            </header>
+            <div class="flex flex-wrap gap-2">
+                <input type="search" id="demo-search" autofocus class="flex-1 min-w-0 border rounded px-2 py-1" data-i18n-attr="aria-label:demoPicker.search,placeholder:demoPicker.search" aria-label="Search demos">
+                <button type="button" id="demo-clear-search" class="text-sm text-blue-700" data-i18n="demoPicker.clear">Clear search</button>
+                <select id="demo-category" class="border rounded px-2 py-1" data-i18n-attr="aria-label:demoPicker.category" aria-label="Category"></select>
+            </div>
+            <div id="demo-results" class="demo-results"></div>
+            <p id="demo-status" role="status" class="text-sm text-gray-600"></p>
+            <footer class="text-right"><button class="border rounded px-3 py-1" data-i18n="demoPicker.cancel">Cancel</button></footer>
+        </form>
+    </dialog>
 
     <div id="markdown-drop-overlay" class="markdown-drop-overlay hidden" aria-hidden="true">
         <div class="markdown-drop-overlay__panel">
@@ -225,8 +265,29 @@
                 </button>
             </div>
             <div class="space-y-4 px-5 py-5 max-h-[min(80vh,40rem)] overflow-y-auto">
+                <div id="output-settings-modal-slot"></div>
                 <p id="gmail-printable-hint" class="text-xs text-gray-500 hidden" data-i18n="controls.gmailPrintableHint">Converts Gmail Print pages into archive Markdown.</p>
 
+                <fieldset class="rounded border border-gray-200 p-3 space-y-2">
+                    <legend class="px-1 text-sm font-semibold" data-i18n="controls.diagramSettings">Diagram defaults</legend>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <label class="flex flex-col gap-2 text-sm text-gray-700">
+                            <span data-i18n="controls.diagramColor">Google Slides palette</span>
+                            <select id="smartart-color" class="border border-gray-300 rounded px-3 py-2"></select>
+                        </label>
+                        <label class="flex flex-col gap-2 text-sm text-gray-700">
+                            <span data-i18n="controls.smartArtWidth">Diagram width</span>
+                            <input id="smartart-width" list="smartart-size-options" value="100%" class="border border-gray-300 rounded px-3 py-2" />
+                        </label>
+                        <label class="flex flex-col gap-2 text-sm text-gray-700">
+                            <span data-i18n="controls.smartArtHeight">Diagram height</span>
+                            <input id="smartart-height" list="smartart-size-options" value="auto" class="border border-gray-300 rounded px-3 py-2" />
+                        </label>
+                        <datalist id="smartart-size-options"><option value="100%"></option><option value="50%"></option><option value="auto"></option></datalist>
+                    </div>
+                    <p class="text-xs text-gray-600" data-i18n="controls.diagramDefaultsHint"></p>
+                    <button id="smartart-reset" type="button" class="text-sm text-blue-700" data-i18n="controls.resetDiagram">Reset diagram defaults</button>
+                </fieldset>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4">
                     <label class="flex flex-col gap-2 text-sm text-gray-700">
                         <span data-i18n="controls.previewFont">Font</span>
@@ -277,15 +338,6 @@
                     </div>
 
                     <div id="render-settings-slide-section" class="contents hidden">
-                        <label class="flex flex-col gap-2 text-sm text-gray-700">
-                            <span data-i18n="controls.smartArtWidth">Diagram width</span>
-                            <input id="smartart-width" list="smartart-size-options" value="100%" class="border border-gray-300 rounded px-3 py-2" />
-                        </label>
-                        <label class="flex flex-col gap-2 text-sm text-gray-700">
-                            <span data-i18n="controls.smartArtHeight">Diagram height</span>
-                            <input id="smartart-height" list="smartart-size-options" value="auto" class="border border-gray-300 rounded px-3 py-2" />
-                        </label>
-                        <datalist id="smartart-size-options"><option value="100%"></option><option value="50%"></option><option value="auto"></option></datalist>
                         <label class="flex flex-col gap-2 text-sm text-gray-700">
                             <span data-i18n="controls.paragraphLineHeight">Paragraph Line Height</span>
                             <select id="slide-line-height" class="border border-gray-300 rounded px-3 py-2 bg-white text-gray-700">

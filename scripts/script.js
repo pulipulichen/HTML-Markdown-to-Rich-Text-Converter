@@ -67,6 +67,7 @@ const {
 } = createEditorSync({
     markdownInput: elements.markdownInput,
     previewArea: elements.previewArea,
+    copyBtn: elements.copyBtn,
     downloadSmartArtBtn: elements.downloadSmartArtBtn,
     topHeadingLevelSelect: elements.topHeadingLevelSelect,
     richTextFormatSelect: elements.richTextFormatSelect,
@@ -89,7 +90,13 @@ bindSopSettingsModal({
     modal: sopSettingsModal,
     openBtn: sopSettingsBtn,
     closeBtn: sopSettingsCloseBtn,
-    closeIconBtn: sopSettingsCloseIconBtn
+    closeIconBtn: sopSettingsCloseIconBtn,
+    onOpen: () => document.getElementById("output-settings-modal-slot")
+        .append(document.getElementById("output-settings-controls")),
+    onClose: () => {
+        document.getElementById("output-settings-toolbar").append(document.getElementById("output-settings-controls"));
+        sopSettingsBtn.focus();
+    }
 });
 
 bindSopSettingsModal({

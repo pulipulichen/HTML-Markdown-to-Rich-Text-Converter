@@ -10,16 +10,12 @@ function filterMarkdown(markdown) {
         }
     }
 
-    // @TODO 如果有一行只有多個 = 符號，則把該行刪除
-    markdown = markdown.replace(/^={2,}\r?\n?/gm, "");
-
-    markdown = markdown.replace(/\s*\[\d+(?:,\s*\d+)*\](?=。)/g, "");
-
-    markdown = markdown.replace(/^\s*\[!NOTE\]\s*(.*)$/gm, "\n<table><tr><td bgcolor=\"yellow\">[!NOTE] $1</td></tr></table>\n");
-
-    markdown = markdown.replaceAll("</table>\n", "</table><br />\n");
-
-    markdown = markdown.replaceAll("\n</pre>", "</pre>");
+    markdown = mapOutsideFencedCode(markdown, text => text
+        .replace(/^={2,}\r?\n?/gm, "")
+        .replace(/\s*\[\d+(?:,\s*\d+)*\](?=。)/g, "")
+        .replace(/^\s*\[!NOTE\]\s*(.*)$/gm, "\n<table><tr><td bgcolor=\"yellow\">[!NOTE] $1</td></tr></table>\n")
+        .replaceAll("</table>\n", "</table><br />\n")
+        .replaceAll("\n</pre>", "</pre>"));
 
     // CommonMark bold quirks: trim spaces inside **...**, and insert a space
     // after closing ** when it ends with punctuation then a letter/number
@@ -233,7 +229,7 @@ function normalizeBoldDelimitersInText(text) {
 }
 
 function mapOutsideFencedCode(markdown, transform) {
-    const fencePattern = /(^ {0,3}`{3,}[^\n]*\n[\s\S]*?^ {0,3}`{3,}[ \t]*$)/gm;
+    const fencePattern = /^ {0,3}(`{3,})(?!`)[^\n]*\n[\s\S]*?(?:^ {0,3}\1`*[ \t]*\r?$|(?![\s\S]))|^ {0,3}(~{3,})(?!~)[^\n]*\n[\s\S]*?(?:^ {0,3}\2~*[ \t]*\r?$|(?![\s\S]))/gm;
     let result = "";
     let lastIndex = 0;
     let match;

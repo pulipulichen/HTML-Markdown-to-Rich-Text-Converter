@@ -36,9 +36,27 @@ function addFigureSlide(presentation, figure, pageWidth, pageHeight) {
     const toPoints = value => value * scale * 72;
 
     for (const shape of figure.shapes) {
+        if (shape.kind === "image") {
+            slide.addImage({ data: shape.data, x: x + shape.x * scale, y: y + shape.y * scale,
+                w: shape.width * scale, h: shape.height * scale, altText: shape.alt });
+            continue;
+        }
         if(shape.kind==="line"){
             slide.addShape(presentation.ShapeType.line,{x:x+shape.x*scale,y:y+shape.y*scale,w:shape.width*scale,h:shape.height*scale,
-                flipH:shape.x2<shape.x1,flipV:shape.y2<shape.y1,line:{color:shape.stroke,width:toPoints(1.5),endArrowType:shape.arrow?"triangle":undefined}});
+                flipH:shape.x2<shape.x1,flipV:shape.y2<shape.y1,line:{color:shape.stroke,width:toPoints(shape.strokeWidth ?? 1.5),dashType:shape.dashed ? "dash" : undefined,beginArrowType:shape.startArrow?"triangle":undefined,endArrowType:shape.arrow?"triangle":undefined}});
+            continue;
+        }
+        if (shape.kind !== "text" && !shape.lines?.length) {
+            const polygon = shape.kind === "polygon";
+            const kind = polygon ? "custGeom" : shape.kind;
+            slide.addShape(presentation.ShapeType[kind] || presentation.ShapeType.rect, {
+                points: polygon ? [...shape.points.map(([x, y]) => ({ x: x * scale, y: y * scale })), { close: true }] : undefined,
+                x: x + shape.x * scale, y: y + shape.y * scale, w: shape.width * scale, h: shape.height * scale,
+                rotate: shape.rotate || 0,
+                fill: shape.fill ? { color: shape.fill, transparency: typeof shape.opacity === "number" ? 100 * (1 - shape.opacity) : undefined } : undefined,
+                line: shape.stroke ? { color: shape.stroke, width: toPoints(shape.strokeWidth ?? 1.5), dashType: shape.dashed ? "dash" : undefined } : { transparency: 100 },
+                shadow: shape.shadow ? { type: "outer", color: "0f172a", opacity: 0.32, blur: toPoints(3), angle: 90, offset: toPoints(2) } : undefined
+            });
             continue;
         }
         const { lines = [], fill, stroke, shadow, insetLeft = 0, insetTop = 0, textPadding = 8 } = shape;
@@ -66,31 +84,77 @@ function addFigureSlide(presentation, figure, pageWidth, pageHeight) {
             wrap: true
         });
     }
-    const {left,top,right,bottom}=boundsOf(figure.shapes);
-    return { x: x + left * scale, y: y + top * scale, width: (right - left) * scale, height: (bottom - top) * scale };
+    return { x, y, scale };
 }
 
-function groupSlideShapes(xml, bounds) {
+function groupSlideShapes(xml, transform, model) {
     const parser = new DOMParser();
     const slide = parser.parseFromString(xml, "application/xml");
     const tree = slide.getElementsByTagNameNS(PRESENTATION_NS, "spTree")[0];
     const shapes = Array.from(tree.children).filter(child => ["sp","cxnSp","pic","grpSp"].includes(child.localName));
+    const nodeIds = new Map();
+    model.shapes.forEach((item, index) => {
+        if (item.nodeId) {
+            const id = shapes[index].getElementsByTagNameNS(PRESENTATION_NS, "cNvPr")[0].getAttribute("id");
+            nodeIds.set(item.nodeId, id);
+        }
+    });
+    model.shapes.forEach((item, index) => {
+        if (item.kind !== "line" || (!item.sourceId && !item.targetId)) return;
+        const shape = shapes[index];
+        const native = slide.createElementNS(PRESENTATION_NS, "p:cxnSp");
+        const nonVisual = slide.createElementNS(PRESENTATION_NS, "p:nvCxnSpPr");
+        const properties = slide.createElementNS(PRESENTATION_NS, "p:cNvCxnSpPr");
+        for (const [tag, target, site] of [["stCxn", item.sourceId, item.sourceSite], ["endCxn", item.targetId, item.targetSite]]) {
+            if (!nodeIds.has(target)) continue;
+            const reference = slide.createElementNS(DRAWING_NS, "a:" + tag);
+            reference.setAttribute("id", nodeIds.get(target));
+            reference.setAttribute("idx", String(site ?? 0));
+            properties.append(reference);
+        }
+        nonVisual.append(shape.getElementsByTagNameNS(PRESENTATION_NS, "cNvPr")[0], properties,
+            shape.getElementsByTagNameNS(PRESENTATION_NS, "nvPr")[0]);
+        native.append(nonVisual, shape.getElementsByTagNameNS(PRESENTATION_NS, "spPr")[0]);
+        shape.replaceWith(native);
+        shapes[index] = native;
+    });
     const shapeIds = Array.from(tree.getElementsByTagNameNS(PRESENTATION_NS, "cNvPr"), node => Number(node.getAttribute("id")));
-    const groupId = Math.max(...shapeIds) + 1;
-    const [x, y, width, height] = [bounds.x, bounds.y, bounds.width, bounds.height]
-        .map(value => Math.round(value * EMU_PER_INCH));
+    let nextGroupId = Math.max(...shapeIds) + 1;
+    const container = { children: [], groups: new Map(), geometry: [] };
+    shapes.forEach((element, index) => {
+        const shape = model.shapes[index];
+        let parent = container;
+        for (const id of shape.groupPath || []) {
+            if (!parent.groups.has(id)) {
+                const group = { children: [], groups: new Map(), geometry: [] };
+                parent.groups.set(id, group);
+                parent.children.push(group);
+            }
+            parent.geometry.push(shape);
+            parent = parent.groups.get(id);
+        }
+        parent.geometry.push(shape);
+        parent.children.push(element);
+    });
 
-    // PptxGenJS emits native shapes. Wrap them in a native group so they can be copied together.
-    const group = parser.parseFromString(`
-        <p:grpSp xmlns:p="${PRESENTATION_NS}" xmlns:a="${DRAWING_NS}">
-            <p:nvGrpSpPr><p:cNvPr id="${groupId}" name="SmartArt"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>
-            <p:grpSpPr><a:xfrm>
-                <a:off x="${x}" y="${y}"/><a:ext cx="${width}" cy="${height}"/>
-                <a:chOff x="${x}" y="${y}"/><a:chExt cx="${width}" cy="${height}"/>
-            </a:xfrm></p:grpSpPr>
-        </p:grpSp>`, "application/xml").documentElement;
-    tree.append(group);
-    group.append(...shapes);
+    function makeGroup(group, name) {
+        const { left, top, right, bottom } = boundsOf(group.geometry);
+        const { x, y, scale } = transform;
+        const [groupX, groupY, width, height] = [x + left * scale, y + top * scale,
+            (right - left) * scale, (bottom - top) * scale].map(value => Math.round(value * EMU_PER_INCH));
+        const w = Math.max(1, width), h = Math.max(1, height);
+        const element = parser.parseFromString(`
+            <p:grpSp xmlns:p="${PRESENTATION_NS}" xmlns:a="${DRAWING_NS}">
+                <p:nvGrpSpPr><p:cNvPr id="${nextGroupId++}" name="${name}"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>
+                <p:grpSpPr><a:xfrm>
+                    <a:off x="${groupX}" y="${groupY}"/><a:ext cx="${w}" cy="${h}"/>
+                    <a:chOff x="${groupX}" y="${groupY}"/><a:chExt cx="${w}" cy="${h}"/>
+                </a:xfrm></p:grpSpPr>
+            </p:grpSp>`, "application/xml").documentElement;
+        element.append(...group.children.map(child => child.geometry ? makeGroup(child, "Draw.io group") : child));
+        return element;
+    }
+    tree.append(makeGroup(container, "SmartArt"));
     return new XMLSerializer().serializeToString(slide);
 }
 
@@ -125,7 +189,7 @@ export async function createSmartArtPptxBlob(figures) {
     await Promise.all(bounds.map(async (figureBounds, index) => {
         const path = `ppt/slides/slide${index + 1}.xml`;
         const xml = await archive.file(path).async("string");
-        archive.file(path, groupSlideShapes(xml, figureBounds));
+        archive.file(path, groupSlideShapes(xml, figureBounds, figures[index]));
     }));
 
     return archive.generateAsync({ type: "blob", mimeType: PPTX_MIME_TYPE, compression: "DEFLATE" });

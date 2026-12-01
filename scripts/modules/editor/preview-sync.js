@@ -4,6 +4,7 @@ export function createEditorSync({
     markdownInput,
     previewArea,
     downloadSmartArtBtn,
+    copyBtn,
     topHeadingLevelSelect,
     richTextFormatSelect,
     codeBlockToTableCheckbox,
@@ -21,6 +22,13 @@ export function createEditorSync({
     t
 }) {
     let smartArtFigures = [];
+    let previewRevision = 0;
+
+    function setFigures(figures, pending = false) {
+        smartArtFigures = figures;
+        downloadSmartArtBtn.hidden = !figures.length;
+        copyBtn.hidden = pending || figures.length > 0;
+    }
 
     function updateEditorPreview() {
         const richTextFormat = richTextFormatSelect.value;
@@ -52,11 +60,20 @@ export function createEditorSync({
             const value = document.getElementById("smartart-" + axis)?.value;
             return value === "auto" ? undefined : value?.endsWith("%") ? value : Number(value);
         };
-        smartArtFigures = renderSmartArtFigures(previewArea, isSlideFormat ? {
-            ...OutputProfiles.profiles[richTextFormat], figureWidth: size("width"), figureHeight: size("height")
-        } : undefined, t);
-        if (downloadSmartArtBtn) {
-            downloadSmartArtBtn.hidden = smartArtFigures.length === 0;
+        const revision = ++previewRevision;
+        const result = renderSmartArtFigures(previewArea, {
+            ...(isSlideFormat ? OutputProfiles.profiles[richTextFormat] : {}),
+            figureWidth: size("width"),
+            figureHeight: size("height"),
+            figureColor: document.getElementById("smartart-color").value
+        }, t);
+        if (result instanceof Promise) {
+            setFigures([], true);
+            result.then(figures => {
+                if (revision === previewRevision) setFigures(figures);
+            });
+        } else {
+            setFigures(result);
         }
     }
 

@@ -2,7 +2,7 @@
 
 本文件描述 HTML-Markdown-to-Rich-Text-Converter 的實際程式架構、模組責任、資料流與擴充邊界。主要供開發者及 coding agents 使用；操作與語法範例見 [README](../README_zh_tw.md)，強制性開發規則見 [AGENTS.md](../AGENTS.md)，維護及測試指引見 [專案 Skill](../.cursor/skills/markdown-rich-text-converter/SKILL.md)。
 
-基準：2026-12-01，commit `33a2871`。本文區分現行實作與尚未完成的擴充能力，不以規劃中的功能冒充既有功能。
+基準為目前 `main` 分支。
 
 ## 1. 系統定位與部署邊界
 
@@ -28,6 +28,7 @@ flowchart TD
     Profile --> Figures
     Figures --> Smart["SmartArt list tree + layoutFigure()"]
     Figures --> Mermaid["parseFlowchart() + layoutMermaid()"]
+    Figures --> Drawio["readDrawio() + layoutDrawio()"]
     Smart --> Model["Shared figure/shape model"]
     Mermaid --> Model
     Model --> Canvas["diagram-canvas.js"]
@@ -52,9 +53,12 @@ flowchart TD
 | [scripts/converters/](../scripts/converters/) | HTML→Markdown、Gmail 列印頁轉換、既有表格主題 |
 | [scripts/preview/render-preview.js](../scripts/preview/render-preview.js) | Marked 解析後的 DOM 後處理、各 Rich Text Profile、表格與字型樣式 |
 | [scripts/preview/output-profiles.js](../scripts/preview/output-profiles.js) | 共用輸出 Profile、投影片實體尺寸、表格寬高及圖形預設值 |
-| [scripts/preview/smartart-markdown.js](../scripts/preview/smartart-markdown.js) | Marked block extension、SmartArt/Mermaid directive、資料型 options parser |
-| [scripts/preview/render-smartart.js](../scripts/preview/render-smartart.js) | 圖形區塊協調、SmartArt list tree、Row/Column 排版、比例衝突提示 |
+| [scripts/preview/smartart-markdown.js](../scripts/preview/smartart-markdown.js) | Marked block extension、SmartArt/Mermaid/Draw.io directive、資料型 options parser |
+| [scripts/preview/render-smartart.js](../scripts/preview/render-smartart.js) | 圖形區塊協調、SmartArt list tree、Row/Column 排版、圖形解析時序、比例衝突提示 |
 | [scripts/preview/mermaid-flowchart.js](../scripts/preview/mermaid-flowchart.js) | 限定 Mermaid flowchart 語法解析、節點分層、線段及標籤排版 |
+| [scripts/preview/smartart-layouts.js](../scripts/preview/smartart-layouts.js) | SmartArt 版型註冊、清單圖形排版、文字尺寸限制 |
+| [scripts/preview/drawio.js](../scripts/preview/drawio.js) | XML 及壓縮頁面解析、相對座標、標籤降級、原生連接線與群組資料 |
+| [scripts/preview/diagram-images.js](../scripts/preview/diagram-images.js) | 圖片載入、包含或裁切、Canvas 和 PPTX 共用圖片 |
 | [scripts/preview/diagram-model.js](../scripts/preview/diagram-model.js) | 共用圖形座標、文字換行、比例解析、線段、bounds |
 | [scripts/preview/diagram-canvas.js](../scripts/preview/diagram-canvas.js) | 將同一圖形模型繪成 Canvas PNG 預覽 |
 | [scripts/preview/smartart-palettes.js](../scripts/preview/smartart-palettes.js) | Google Slides 色盤、色階與文字對比 |
@@ -80,7 +84,7 @@ flowchart TD
 - `preview-sync.js`：`updateEditorPreview()` 先呼叫 `updatePreview()`，再呼叫 `renderSmartArtFigures()`；保留最新圖形模型陣列供匯出使用。
 - `demo-markdown.js`：維護 Demo 內容；新增語法應提供相對應的範例及雙語名稱。
 
-localStorage 目前保存 `markdown_content`、`rich_text_format`、`output_profile_doc`、`output_profile_slide`、`smartart_width`、`smartart_height` 及原有文件/投影片設定。Doc/Slide 各自保留最近 Profile，但目前 Slide 設定跨 16:9/4:3 共用，並非每個 Profile 各有完整的獨立設定物件。
+localStorage 目前保存 `markdown_content`、`rich_text_format`、`output_profile_doc`、`output_profile_slide`、`smartart_width`、`smartart_height`、`smartart_color` 及原有文件/投影片設定。Doc/Slide 各自保留最近 Profile。兩種模式共用圖形色彩與尺寸預設。工具列和設定視窗依開啟狀態共用同一組 Doc/Slide 與 Profile 控制項。
 
 切換模式或 Profile 原則上不改寫 Markdown。Gmail Printable 來源轉換屬於明確選擇該格式或貼上時的特殊操作，不是一般切換的副作用。
 
@@ -97,8 +101,8 @@ localStorage 目前保存 `markdown_content`、`rich_text_format`、`output_prof
 
 ### 4.3 圖形設定優先順序
 
-- 寬高：`layout.width/height` → Markdown 明示 `width/height` → Slide 設定 → 預設值。
-- 尺寸接受 0–1 數值比例與大於 0%、小於等於 100% 的百分比字串；無效值使用 fallback。現行實作使用 nullish 優先選擇，若高優先欄位存在但無效，會直接回到 Profile/預設，而不是嘗試下一個 Markdown 欄位。
+- SmartArt 有效 `layout.size` 或 `size` 同時指定寬高。各軸其餘的優先順序為 `layout.width/height`、Markdown 的 `width/height`、渲染預設值。
+- 尺寸接受 0–1 數值比例與大於 0%、小於等於 100% 的百分比字串。SmartArt 逐級使用有效值。色盤採用區塊明示值或渲染預設值，Draw.io 預設使用來源色彩。
 - Slide 模式由 Profile 決定全文件 aspect ratio；與 Markdown 明示比例不同時顯示提示。
 - Doc 模式沿用第一個有效 Markdown 明示比例，無指定時 16:9；同一 PPTX 僅有一種頁面尺寸。
 - SmartArt 自動高度保留自然內容高度並視需要縮小；Mermaid 目前 Auto 以可用高度排版，兩者不是同一種自然高度演算法。
@@ -138,7 +142,7 @@ Clipboard HTML / text
 ### 6.1 Parser 與語意模型
 
 - SmartArt：`smartart-markdown.js` 解析 directive、layout、variant、options 與 Markdown list tokens；設定是 data-only object parser，不執行 JavaScript。
-- `render-smartart.js` 的 list tree 保留每項 `text`、`number`、`children`、`images` metadata。Row/Column 版型以 `layouts` alias map 選擇，尚非完整可插拔 registry。
+- `render-smartart.js` 的 list tree 保留每項 `text`、`number`、`children`、`images` metadata。Row/Column 以別名相容既有語法，其他版型在 `SMARTART_LAYOUTS` 註冊。
 - Mermaid：`parseFlowchart()` 產生 `{direction, nodes, edges}`；目前支援 TD/TB/BT/LR/RL、基本節點、線段、箭頭、連線標籤與串接，限定 ASCII node ID、每行一個陳述式。未支援語法明確報錯。
 - 不要直接執行 directive、Mermaid click handler 或外部 HTML。新增 parser 應延續現有資料型解析與限制。
 
@@ -164,10 +168,9 @@ const figure = {
 
 - 邏輯座標：寬固定 540，16:9 高 303.75，4:3 高 405，預設邊距 14；不是 CSS 實體畫布尺寸。
 - Shape 欄位包括位置、寬高、kind、色彩、文字換行、字級、內距、粗體、陰影等；支援基本 rotation/opacity 欄位。
-- 未指定 kind 的既有 SmartArt 視為矩形；line 有端點及 arrow 欄位。Canvas 與 PPTX 共用這份資料，不各自重新 layout。
+- 未指定 kind 的既有 SmartArt 視為矩形；line 有端點及 arrow 欄位。Canvas 與 PPTX 共用資料與幾何。Draw.io 可透過 `groupPath` 說明原生子群組，並以連接線起終點的節點 ID 保留端點關聯。圖片 shape 共用裁切後的 PNG 資料。
 - `wrapText()` 使用 Canvas 文字測量及 Intl.Segmenter（可用時），避免中英文換行與寬高配置分散實作。
-- `boundsOf()` 目前計算 axis-aligned bounds；不包含完整旋轉外框或所有陰影範圍。
-- 目前仍沒有完整 Image shape 渲染/匯出、動態連接關係或正式版本化 IR schema，請勿視為已完成。
+- `boundsOf()` 依圖形旋轉後的外接矩形計算群組範圍。陰影不計入群組尺寸。
 
 ### 6.3 Canvas Renderer
 
@@ -195,9 +198,11 @@ const figure = {
 
 原則：版型只決定如何從語意資料產生 shapes，不負責 DOM UI、下載或管理 localStorage。現行部分 SmartArt layout 還在 `render-smartart.js`，未來新增版型時可依需求拆分，避免建立平行匯出流程。
 
-### 7.2 新圖形格式（draw.io 等）
+### 7.2 Draw.io 與圖片
 
-預定資料流為「格式 parser → 語意資料/原始幾何 → 共用 figure model → Canvas + PPTX」。draw.io XML parser、壓縮/未壓縮文件、多頁處理及原生圖片輸出尚未實作（[#7](https://github.com/pulipulichen/HTML-Markdown-to-Rich-Text-Converter/issues/7)）。保留來源座標及顏色，使用統一 Profile，不為每種格式新增獨立的 PPTX 產生器。
+Draw.io 資料流為「檔案或 Markdown XML → XML parser → 圖形幾何 → Canvas 和原生 PPTX」。每頁獨立解析，壓縮頁面使用瀏覽器的 `DecompressionStream`。來源標籤會轉為純文字，嵌入的 HTML 與外部資源僅留在輸入資料。圖形縮放共用 Profile；受支援的原始色彩、位置與群組會寫入同一套模型。
+
+圖片卡片和 Draw.io 預覽可能非同步完成。`preview-sync.js` 以目前的修訂編號更新下載資料，避免較早的預覽工作覆蓋使用者後續輸入。
 
 ### 7.3 修改工作定位
 
@@ -227,8 +232,7 @@ CI 由 [e2e.yml](../.github/workflows/e2e.yml) 觸發，涵蓋 Markdown/貼上�
 ## 9. 現行限制與待辦
 
 - Mermaid 為限定 flowchart parser，不是完整 Mermaid 語言；複雜線段/回路可能交疊，原生線段尚未動態吸附節點。
-- Shape/Line/Text 共用模型已具基礎，但完整版型 registry、原生圖片、旋轉 bounds 等仍待 [#11](https://github.com/pulipulichen/HTML-Markdown-to-Rich-Text-Converter/issues/11) 完善。
-- draw.io 匯入尚未實作。
+- Draw.io 匯入支援基本圖形與連接線。樣式、特殊圖庫及複雜路由可能簡化，會顯示對應提示。
 - Google Slides 真實匯入、跨簡報複製、解除群組、表格剪貼簿相容性仍需人工驗收。
 - `parseSmartArtOptions()` 只保證 directive 為 data-only parser；一般 Markdown/HTML 的整體消毒安全性不得因此視為已完全驗證。
 

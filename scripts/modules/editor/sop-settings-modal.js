@@ -3,6 +3,7 @@ export function bindSopSettingsModal({
     openBtn,
     closeBtn,
     closeIconBtn,
+    onOpen,
     onClose
 }) {
     function isSopSettingsModalOpen() {
@@ -16,6 +17,7 @@ export function bindSopSettingsModal({
 
         modal.classList.remove("hidden");
         modal.classList.add("flex");
+        onOpen?.();
     }
 
     function closeSopSettingsModal() {

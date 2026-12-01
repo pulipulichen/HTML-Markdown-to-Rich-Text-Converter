@@ -43,5 +43,15 @@ export function connector(x1,y1,x2,y2,arrow=true) {
     return {kind:"line",x:Math.min(x1,x2),y:Math.min(y1,y2),width:Math.abs(x2-x1),height:Math.abs(y2-y1),x1,y1,x2,y2,stroke:"465362",arrow};
 }
 export function boundsOf(shapes) {
-    return {left:Math.min(...shapes.map(s=>s.x)),top:Math.min(...shapes.map(s=>s.y)),right:Math.max(...shapes.map(s=>s.x+s.width)),bottom:Math.max(...shapes.map(s=>s.y+s.height))};
+    return shapes.reduce((bounds, shape) => {
+        const { x, y, width, height } = shape;
+        const angle = (shape.rotate || 0) * Math.PI / 180;
+        const halfWidth = (width * Math.abs(Math.cos(angle)) + height * Math.abs(Math.sin(angle))) / 2;
+        const halfHeight = (width * Math.abs(Math.sin(angle)) + height * Math.abs(Math.cos(angle))) / 2;
+        const cx = x + width / 2, cy = y + height / 2;
+        return {
+            left: Math.min(bounds.left, cx - halfWidth), top: Math.min(bounds.top, cy - halfHeight),
+            right: Math.max(bounds.right, cx + halfWidth), bottom: Math.max(bounds.bottom, cy + halfHeight)
+        };
+    }, { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity });
 }

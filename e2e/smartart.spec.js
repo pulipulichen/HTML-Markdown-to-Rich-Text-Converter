@@ -134,25 +134,36 @@ test('filename uses local time, safe labels and Unicode code points', async ({ p
   expect(names).toEqual(['1201-0742-甲 乙,丙 丁,戊.pptx','1201-0742-'+'😀'.repeat(20)+'....pptx','1201-0742-smartart.pptx']);
 });
 
-test('demo selection loads only after confirmation and can be repeated', async ({ page }) => {
+test('demo picker filters, confirms replacement and supports cancellation', async ({ page }) => {
   await page.goto('/');
   const input = page.locator('#markdown-input');
-  const select = page.locator('#load-default-markdown-btn');
+  const opener = page.locator('#load-default-markdown-btn');
+  const picker = page.locator('#demo-dialog');
+  const search = page.locator('#demo-search');
   await input.fill('Keep this text');
-  await expect(select.locator('option')).toHaveCount(11);
-  page.once('dialog', dialog => dialog.dismiss());
-  await select.selectOption('smartArtCombined');
+  await opener.click();
+  await expect(search).toBeFocused();
+  await page.locator('#demo-category').selectOption('mermaid');
+  await search.fill('WiDtH');
+  await expect(page.locator('#demo-status')).not.toBeEmpty();
+  await page.locator('#demo-clear-search').click();
+  await expect(picker.locator('[data-demo]')).toHaveCount(1);
+  await search.press('Escape');
+  await expect(picker).not.toBeVisible();
   await expect(input).toHaveValue('Keep this text');
-  page.on('dialog', dialog => dialog.accept());
-  await select.selectOption('smartArtCombined');
+  await opener.click();
+  await search.fill('color width');
+  const combined = picker.locator('[data-demo="smartArtCombined"]');
+  page.once('dialog', dialog => dialog.dismiss());
+  await combined.click();
+  await expect(input).toHaveValue('Keep this text');
+  await expect(picker).toBeVisible();
+  page.once('dialog', dialog => dialog.accept());
+  await combined.click();
   await expect(input).toHaveValue(/"width": 0.6/);
   await expect(page.locator('.smartart-image')).toBeVisible();
-  await expect(select).toHaveValue('');
-  await input.fill('Changed');
-  await select.selectOption('smartArtCombined');
-  await expect(input).toHaveValue(/"color": "green"/);
-  await select.selectOption('markdown');
-  await expect(input).not.toHaveValue(/"width": 0.6/);
+  await expect(picker).not.toBeVisible();
+  await expect(opener).toBeFocused();
 });
 
 test('PNG and grouped PPTX retain the centered width and palette', async ({ page }) => {

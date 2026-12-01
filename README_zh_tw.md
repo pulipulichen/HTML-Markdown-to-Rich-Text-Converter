@@ -35,7 +35,7 @@
 4. 學術倫理篇
 ```
 
-點右側的「下載 SmartArt PPTX」，把檔案上傳到 Google Drive，再用 Google 簡報開啟。每個 SmartArt 區塊各占一張投影片。選取整組圖形即可複製到其他簡報，取消群組後可以個別編輯色塊和文字。
+點右上角的「下載 SmartArt PPTX」，把檔案上傳到 Google Drive，再用 Google 簡報開啟。每個 SmartArt 或 Mermaid 區塊，以及 Draw.io 的每個頁面，各占一張投影片。選取整組圖形即可複製到其他簡報，取消群組後可以個別編輯色塊和文字。
 
 `::: layout 目錄` 會把緊鄰區塊前的 H1 放進圖形，並預設標亮第一項。可用 `"highlight": 2` 標亮第二項，或以 `"highlight": 0` 關閉標亮。有多個區塊時，可以用單獨一行 `:::` 結束每個區塊。
 
@@ -43,9 +43,9 @@
 
 色盤採 Google Slides 標準色階（[HEX 參考](https://kierandixon.com/google-sheets-colors/)），支援 dark-red、red、orange、yellow、green、cyan、cornflower-blue、blue、purple、magenta、gray/grey、black；舊名稱 olive、teal、violet、pink、brown 分別映射至 green、cyan、purple、magenta、orange。預設 blue 的 RGB 與舊版不同。可用 `color: {palette: 'orange', reverse: true, sequential: true, invert: false}` 調整色階；invert: false 會互換色塊與底色。
 
-使用 `::: smartart {"aspectRatio":"4:3","width":"90%","height":"70%"}` 切換為 4:3 投影片（預設 16:9）。寬高接受大於 0 且小於等於 1 的比例數值，或含小數的百分比字串。寬度以投影片可用寬度為基準；高度以扣除標題與頁邊距後的剩餘高度為基準。未指定或無效高度採自動高度並限制在畫布內，無效寬度採全寬。巢狀 `layout.width`、`layout.height` 優先。最小寬高分別為 24px、1px。整份 PPTX 與預覽均採第一個明確指定且有效的比例，若無則採 16:9；圖形仍為可編輯群組。
+使用 `::: smartart {"aspectRatio":"4:3","width":"90%","height":"70%"}` 切換為 4:3 投影片（預設 16:9）。寬高接受大於 0 且小於等於 1 的比例數值，或含小數的百分比字串。寬度以投影片可用寬度為基準；高度以扣除標題與頁邊距後的剩餘高度為基準。未指定或無效高度採自動高度並限制在畫布內，無效寬度採渲染預設值。巢狀 `layout.width`、`layout.height` 優先。最小寬高分別為 24px、1px。Doc 模式採第一個有效的明示比例（預設 16:9）。Slide 模式採選定的 Profile 比例。每份 PPTX 的頁面尺寸與其預覽一致。
 
-「載入範例」下拉選單提供一般 Markdown 和 SmartArt 範例。下載檔名使用瀏覽器本機時間與最多 20 個 Unicode 字元的項目摘要。
+「載入範例」可依分類與關鍵字搜尋一般 Markdown、SmartArt、Mermaid 和 Draw.io 範例。下載檔名使用瀏覽器本機時間與最多 20 個 Unicode 字元的項目摘要。
 
 ## 技術堆疊
 
@@ -56,7 +56,19 @@
 - Tailwind CSS
 
 ### 輸出 Profile
-預覽區上方使用 Doc / Slide 切換。Slide 16:9 與 4:3 採 Google Slides 標準尺寸（10 × 5.625 / 10 × 7.5 英吋）；表格 Full/Half 高度分別為 420/210、600/300 CSS px。渲染設定的圖形寬高接受比例、百分比或 auto。優先順序：layout.width/height、Markdown 明示 width/height、Profile 預設。Slide 模式以 Profile 比例為準，衝突顯示提示；Doc 模式採第一個有效明示比例。設定持久化且不修改 Markdown。
+在「渲染設定」旁或開啟設定視窗後，即可切換 Doc / Slide 和 Profile。Slide 16:9 與 4:3 採 Google Slides 標準尺寸（10 × 5.625 / 10 × 7.5 英吋）；表格 Full/Half 高度分別為 420/210、600/300 CSS px。「渲染設定 → 圖形預設值」可以選擇 Google 投影片色盤，寬高接受比例、百分比或 auto。重設會恢復藍色、全寬與自動高度。SmartArt 的有效 `layout.size` 或 `size` 同時設定寬高，其次依序採用 `layout.width/height`、區塊的 `width/height`、渲染預設值。區塊的 `color` 優先於渲染預設的色盤。Draw.io 沿用原色，並可在區塊明示色盤覆寫。Slide 模式以 Profile 比例為準，衝突顯示提示；Doc 模式採第一個有效明示比例。設定持久化且不修改 Markdown。
 
 ### 原生流程圖與巢狀清單
-支援 mermaid fenced code block 與外層 `::: mermaid {"color":"green","width":"90%"}`。第一版限定 TD/TB/LR/RL/BT、ASCII 節點 ID、矩形、圓角、橢圓、菱形、箭頭與線段、連線標籤及串接，每行一個陳述式。其他語法（HTML、subgraph、click 等）顯示錯誤。PPTX 每圖一頁，原生線段可編輯但不隨節點移動自動吸附；複雜流程可能交疊。SmartArt 支援巢狀標題／內容、layout.arrow，未知版型提示並回退 Row。兩種圖形共用 Profile 與匯出器。
+支援 mermaid fenced code block 與外層 `::: mermaid {"color":"green","width":"90%"}`。第一版限定 TD/TB/LR/RL/BT、ASCII 節點 ID、矩形、圓角、橢圓、菱形、箭頭與線段、連線標籤及串接，每行一個陳述式。其他語法（HTML、subgraph、click 等）顯示錯誤。PPTX 每圖一頁，原生線段可編輯但不隨節點移動自動吸附；複雜流程可能交疊。SmartArt 支援巢狀標題／內容、layout.arrow，未知版型提示並回退 Row。Mermaid 與 SmartArt 共用 Profile 與匯出器。
+
+### SmartArt 版型
+
+- `row` 和 `column` 將第一層項目當作標題，巢狀項目當作說明。Row 的 `"73"` 向右錯開、`"91"` 向左錯開、`"82"` 對齊。Column 的 `"73"` 向下錯開、`"19"` 向上錯開、`"46"` 對齊。用 `layout: {"direction":"73","arrow":true}` 加入連接箭頭。
+- Row 或 Column 卡片可在標題行或子清單加入 Markdown 圖片。預設完整置入，`"imageFit":"cover"` 可裁切填滿。支援相對網址、允許跨來源存取的 HTTP(S) 圖片，以及 PNG、JPEG、WebP、GIF data URL。圖片載入失敗時會保留替代文字及提示。PPTX 圖片可單獨替換。
+- `process` 以水平箭頭表示步驟，也可設 `"direction":"vertical"`。 `matrix` 預設 2×2，可用 `columns`、`rows` 或 `"auto":true` 調整。 `comparison` 使用等寬比較欄，接受 `colors` 陣列。
+- `timeline` 等距排列里程碑，支援 `"direction":"vertical"`。 `pyramid` 和 `funnel` 表示概念上的階段，漏斗可用 `quantities` 陣列標示數量。
+- `cycle` 接受 3 至 12 個步驟，可設定 `center` 與 `"clockwise":false`。 `radial` 以第一項為核心，周圍可配置最多 12 個子項。 `hierarchy` 依巢狀清單連接父子節點，支援 `"direction":"horizontal"`。 `venn` 接受兩個集合，並可用 `intersection` 設定交集文字，面積採示意比例。
+
+### 匯入 Draw.io
+
+點「匯入 Draw.io」選取 2 MB 以內的 `.drawio` / `.xml` 檔案或貼上 XML。也可以直接寫 fenced `drawio` 區塊，外層可加 `::: drawio {"color":"blue","width":"90%","height":"80%"}` 與結尾 `:::`。壓縮與未壓縮檔案均可逐頁預覽及匯出，保留基本圖形、文字、原生群組與座標關係。PPTX 以可編輯的直線段表示連接線，有指定來源或目標節點時會保留端點關聯。進階圖形、走線與格式會簡化並顯示提示。HTML 標籤轉為純文字，內嵌資源不會載入。轉換在瀏覽器內完成。

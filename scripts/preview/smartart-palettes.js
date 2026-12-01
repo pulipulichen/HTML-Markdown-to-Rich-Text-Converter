@@ -1,6 +1,6 @@
 // Google Docs/Sheets/Slides standard picker: six shades per hue, light to dark.
 // Reference: https://kierandixon.com/google-sheets-colors/
-const PALETTES = {
+export const PALETTES = {
     "dark-red": ["e6b8af", "dd7e6b", "cc4125", "a61c00", "85200c", "5b0f00"],
     red: ["f4cccc", "ea9999", "e06666", "cc0000", "990000", "660000"],
     orange: ["fce5cd", "f9cb9c", "f6b26b", "e69138", "b45f06", "783f04"],
@@ -38,7 +38,7 @@ export function getCardColors(colorOptions, index, count, highlighted) {
     const palette = Object.hasOwn(PALETTES, key) ? PALETTES[key] : PALETTES.blue;
     const [pale, ...shades] = palette;
     const last = shades.length - 1;
-    const step = colorOptions?.sequential === true ? index % shades.length : Math.round(last * index / Math.max(1, count - 1));
+    const step = colorOptions?.sequential === true ? index % shades.length : Math.round(last * Math.min(1, index / Math.max(1, count - 1)));
     const accent = shades[colorOptions?.reverse === true ? last - step : step];
     // Preserve the original Apps Script-compatible invert=false convention.
     const inverted = colorOptions?.invert === false;

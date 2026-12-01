@@ -31,3 +31,50 @@ test('diagram profile settings persist and explicit Markdown width overrides pro
  await expect(page.locator('#smartart-width')).toHaveValue('50%');
  await expect(page.locator('#smartart-height')).toHaveValue('70%');
 });
+
+test('diagram defaults update live, reset, and yield to directive options', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#output-slide').click();
+  await page.locator('#rich-text-format').selectOption('slide-4-3');
+  const input = page.locator('#markdown-input');
+  await input.fill('::: smartart\n- 甲\n- 乙\n:::');
+  const image = page.locator('.smartart-image');
+  const original = await image.getAttribute('src');
+  await page.locator('#sop-settings-btn').click();
+  await expect(page.locator('#sop-settings-modal #rich-text-format')).toHaveValue('slide-4-3');
+  await page.locator('#smartart-color').selectOption('green');
+  await expect(image).not.toHaveAttribute('src', original);
+  const green = await image.getAttribute('src');
+  await input.fill('::: smartart {"color":"blue"}\n- 甲\n- 乙\n:::');
+  await expect(image).toHaveAttribute('src', original);
+  await input.fill('::: smartart\n- 甲\n- 乙\n:::');
+  await expect(image).toHaveAttribute('src', green);
+  await page.locator('#smartart-reset').click();
+  await expect(image).toHaveAttribute('src', original);
+  await expect(page.locator('#smartart-color')).toHaveValue('blue');
+  await page.locator('#sop-settings-close-btn').click();
+  await expect(page.locator('.editor-toolbar #rich-text-format')).toHaveValue('slide-4-3');
+  await expect(page.locator('.editor-toolbar #download-smartart-btn')).toBeVisible();
+  await expect(page.locator('#copy-btn')).toBeHidden();
+});
+
+test('diagram settings, demo picker and download fit a narrow viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto('/');
+  await page.locator('#markdown-input').fill('::: smartart\n- A\n- B\n:::');
+  const button = page.locator('#download-smartart-btn');
+  await expect(button).toBeVisible();
+  const box = await button.boundingBox();
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(360);
+  await page.locator('#sop-settings-btn').click();
+  await page.locator('#output-slide').click();
+  await page.locator('#rich-text-format').selectOption('slide-4-3');
+  await expect(page.locator('#smartart-width')).toBeVisible();
+  await page.locator('#sop-settings-close-btn').click();
+  await page.locator('#load-default-markdown-btn').click();
+  await expect(page.locator('#demo-search')).toBeFocused();
+  const results = page.locator('#demo-results');
+  await expect(results).toBeVisible();
+  expect(await results.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
+});

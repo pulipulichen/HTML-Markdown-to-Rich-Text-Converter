@@ -18,7 +18,7 @@ import {
     MARKDOWN_CONTENT_KEY,
     DEFAULT_SLIDE_TABLE_FONT_SIZE,
     DEFAULT_SLIDE_TEXT_FONT_SIZE,
-    loadDefaultMarkdown,
+    fetchDefaultMarkdown,
     updateRichTextFormatUI,
     applyParagraphLineHeight,
     applyPreviewFont,
@@ -29,7 +29,10 @@ import {
     normalizeSlideTableHeight
 } from "./settings.js";
 import { applyGmailPrintableSourceConversion, pasteRichTextAsMarkdown } from "./paste.js";
-import { MARKDOWN_DEMOS } from "./demo-markdown.js";
+import { bindDrawioImport } from "./drawio-import.js";
+import { bindDemoPicker } from "./demo-picker.js";
+import { parseSizeRatio } from "../../preview/diagram-model.js";
+import { PALETTES } from "../../preview/smartart-palettes.js";
 import { downloadSmartArtPptx } from "../../export/smartart-pptx.js";
 import {
     getPasteCleanOptions,
@@ -75,6 +78,11 @@ export function bindEditorActions({ elements, t, updateEditorPreview, getSmartAr
         localStorage.setItem(MARKDOWN_CONTENT_KEY, markdownInput.value);
     });
 
+    bindDrawioImport(markdownInput, t, () => {
+        localStorage.setItem(MARKDOWN_CONTENT_KEY, markdownInput.value);
+        updateEditorPreview();
+    });
+
     topHeadingLevelSelect.addEventListener("change", () => {
         updateEditorPreview();
         localStorage.setItem(TOP_HEADING_LEVEL_KEY, topHeadingLevelSelect.value);
@@ -92,19 +100,35 @@ export function bindEditorActions({ elements, t, updateEditorPreview, getSmartAr
             updateEditorPreview();
         });
     }
-    for (const axis of ["width", "height"]) {
-        const control = document.getElementById("smartart-" + axis);
-        const key = "smartart_" + axis;
-        const fallback = axis === "width" ? "100%" : "auto";
-        control.value = localStorage.getItem(key) || fallback;
+    const palette = document.getElementById("smartart-color");
+    for (const color of Object.keys(PALETTES)) {
+        const option = new Option(t("diagramPalette." + color), color);
+        option.dataset.i18n = "diagramPalette." + color;
+        palette.add(option);
+    }
+    const diagramDefaults = { color: "blue", width: "100%", height: "auto" };
+    for (const [setting, fallback] of Object.entries(diagramDefaults)) {
+        const control = document.getElementById("smartart-" + setting);
+        const normalize = value => {
+            if (setting === "color") return Object.hasOwn(PALETTES, value) ? value : fallback;
+            return value === "auto" || parseSizeRatio(value.endsWith("%") ? value : Number(value))
+                ? value : fallback;
+        };
+        const key = "smartart_" + setting;
+        control.value = normalize(localStorage.getItem(key) || fallback);
         control.addEventListener("change", () => {
-            const value = control.value.trim().toLowerCase();
-            const ratio = value.endsWith("%") ? Number(value.slice(0, -1)) / 100 : Number(value);
-            control.value = value === "auto" || (ratio > 0 && ratio <= 1) ? value : fallback;
+            control.value = normalize(control.value.trim().toLowerCase());
             localStorage.setItem(key, control.value);
             updateEditorPreview();
         });
     }
+    document.getElementById("smartart-reset").addEventListener("click", () => {
+        for (const [setting, fallback] of Object.entries(diagramDefaults)) {
+            document.getElementById("smartart-" + setting).value = fallback;
+            localStorage.removeItem("smartart_" + setting);
+        }
+        updateEditorPreview();
+    });
 
     richTextFormatSelect.addEventListener("change", () => {
         updateRichTextFormatUI(richTextFormatSelect, renderSettingsElements);
@@ -272,28 +296,15 @@ export function bindEditorActions({ elements, t, updateEditorPreview, getSmartAr
         localStorage.removeItem(MARKDOWN_CONTENT_KEY);
     });
 
-    for (const key of Object.keys(MARKDOWN_DEMOS)) {
-        const option = document.createElement("option");
-        option.value = key;
-        option.dataset.i18n = "demos." + key;
-        option.textContent = t(option.dataset.i18n);
-        loadDefaultMarkdownBtn.append(option);
-    }
-    loadDefaultMarkdownBtn.addEventListener("change", async () => {
-        const key = loadDefaultMarkdownBtn.value;
-        loadDefaultMarkdownBtn.value = "";
-        if (!Object.hasOwn(MARKDOWN_DEMOS, key)) return;
-        if (markdownInput.value.trim() !== "" && !confirm(t("confirm.loadDefaultMarkdown"))) return;
-        loadDefaultMarkdownBtn.disabled = true;
-        try {
-            if (MARKDOWN_DEMOS[key] === null) await loadDefaultMarkdown(markdownInput, t);
-            else markdownInput.value = MARKDOWN_DEMOS[key];
-            updateEditorPreview();
-            localStorage.setItem(MARKDOWN_CONTENT_KEY, markdownInput.value);
-            showEditorToast(t("toast.defaultMarkdownLoaded"));
-        } finally {
-            loadDefaultMarkdownBtn.disabled = false;
-        }
+    bindDemoPicker(loadDefaultMarkdownBtn, t, async (content, isCurrent) => {
+        if (markdownInput.value.trim() && !confirm(t("confirm.loadDefaultMarkdown"))) return false;
+        const markdown = content ?? await fetchDefaultMarkdown(t);
+        if (!isCurrent()) return false;
+        markdownInput.value = markdown;
+        updateEditorPreview();
+        localStorage.setItem(MARKDOWN_CONTENT_KEY, markdownInput.value);
+        showEditorToast(t("toast.defaultMarkdownLoaded"));
+        return true;
     });
 
     removeEmptyLinesBtn.addEventListener("click", () => {

@@ -35,17 +35,17 @@ Paste this Markdown into the editor to see the figure in the preview.
 4. Review research ethics
 ```
 
-Choose **Download SmartArt PPTX** in the preview panel. Upload the file to Google Drive and open it with Google Slides. Each SmartArt block has its own slide. Copy the group to another presentation or ungroup it to edit individual shapes and text.
+Choose **Download SmartArt PPTX** at the top right. Upload the file to Google Drive and open it with Google Slides. Each SmartArt or Mermaid block and each Draw.io page has its own slide. Copy the group to another presentation or ungroup it to edit individual shapes and text.
 
 `::: layout 目錄` includes the immediately preceding H1 in the figure and highlights the first item. Use `"highlight": 2` for the second item or `"highlight": 0` to clear the highlight. To mark the end of a block explicitly, put `:::` on its own line.
 
 **Options:** `::: smartart {color: 'green', width: 0.6}` also accepts strict JSON and trailing commas. Width is a centered fraction of the available width (default 1); `layout.width` takes precedence, with a 24px physical minimum for very narrow shapes. Use `smartart:column` for columns.
 
-Use `::: smartart {"aspectRatio":"4:3","width":"90%","height":"70%"}` for a 4:3 slide; the default is 16:9. Both dimensions accept fractions (0 < value <= 1) or percentages, including decimals. Width is relative to the available slide width; height is relative to the remaining slide height after margins and the title. Omitted or invalid height uses natural height, fitting within the slide; invalid width uses full width. Nested `layout.width` and `layout.height` take precedence. A 1px minimum height and 24px minimum width keep shapes measurable. All figures in one export use the first valid explicitly specified aspect ratio (otherwise 16:9), including the previews. The PPTX uses editable grouped shapes.
+Use `::: smartart {"aspectRatio":"4:3","width":"90%","height":"70%"}` for a 4:3 slide; the default is 16:9. Both dimensions accept fractions (0 < value <= 1) or percentages, including decimals. Width is relative to the available slide width; height is relative to the remaining slide height after margins and the title. Omitted or invalid height uses natural height, fitting within the slide; invalid width uses the configured default. Nested `layout.width` and `layout.height` take precedence. A 1px minimum height and 24px minimum width keep shapes measurable. In Doc mode, the first valid explicitly specified aspect ratio applies to all pages (16:9 by default). Slide mode follows the selected profile. The PPTX uses editable grouped shapes.
 
 The Google Slides standard color shades ([HEX reference](https://kierandixon.com/google-sheets-colors/)) support dark-red, red, orange, yellow, green, cyan, cornflower-blue, blue, purple, magenta, gray/grey and black. Legacy olive, teal, violet, pink and brown map to green, cyan, purple, magenta and orange. Default blue RGB values have changed. Use `color: {palette: 'orange', reverse: true, sequential: true, invert: false}` to change shade order and swap fill/accent.
 
-The Load Demo dropdown includes general Markdown and SmartArt examples. Download filenames use browser-local time and a summary of up to 20 Unicode code points from the exported items.
+**Load Demo** opens a searchable picker for general Markdown, SmartArt, Mermaid, and Draw.io examples. Download filenames use browser-local time and a summary of up to 20 Unicode code points from the exported items.
 
 ## Tech Stack
 
@@ -56,7 +56,19 @@ The Load Demo dropdown includes general Markdown and SmartArt examples. Download
 - Tailwind CSS
 
 ### Output profiles
-Use **Doc / Slide** in the preview header to select a profile. Slide 16:9 and Slide 4:3 share Google Slides dimensions (10 × 5.625 / 10 × 7.5 in); table Full/Half heights are 420/210 and 600/300 CSS px respectively. In Render Settings, diagram width/height accept ratios, percentages or auto. Per-diagram `layout.width/height` override explicit `width/height`, then the profile defaults. Slide mode overrides Markdown aspect ratios with a warning; Doc mode uses the first valid explicit ratio. Settings persist without rewriting Markdown.
+Use **Doc / Slide** and **Profile** beside **Render Settings** or inside the dialog. Slide 16:9 and Slide 4:3 share Google Slides dimensions (10 × 5.625 / 10 × 7.5 in); table Full/Half heights are 420/210 and 600/300 CSS px respectively. In **Render Settings → Diagram defaults**, choose a Google Slides palette and enter ratios, percentages, or auto. The reset button restores blue, full width, and automatic height. A valid `layout.size` or `size` sets both axes on SmartArt; otherwise each axis uses `layout.width/height`, then `width/height`, then the settings default. A diagram’s `color` overrides the global palette. Draw.io preserves its source colors unless its block specifies a palette. Slide mode overrides Markdown aspect ratios with a warning; Doc mode uses the first valid explicit ratio. Settings persist without rewriting Markdown.
 
 ### Native flowcharts and nested lists
-Fenced Mermaid blocks and optional `::: mermaid {"color":"green","width":"90%"}` wrapper support a limited flowchart grammar: TD/TB/LR/RL/BT, ASCII IDs, rectangle/rounded/ellipse/diamond nodes, --> and --- edges, |labels| and chains, one statement per line. Other syntax (including HTML, subgraphs and click directives) reports an error. Each diagram exports as native shapes and independent line segments (not attached connectors); complex routing can overlap. SmartArt supports nested title/body lists and `layout: {arrow:true}`. Both diagram types share the same slide profile and export. Unknown SmartArt variants warn and fall back to Row.
+Fenced Mermaid blocks and optional `::: mermaid {"color":"green","width":"90%"}` wrapper support a limited flowchart grammar: TD/TB/LR/RL/BT, ASCII IDs, rectangle/rounded/ellipse/diamond nodes, --> and --- edges, |labels| and chains, one statement per line. Other syntax (including HTML, subgraphs and click directives) reports an error. Each diagram exports as native shapes and independent line segments (not attached connectors); complex routing can overlap. SmartArt supports nested title/body lists and `layout: {arrow:true}`. Mermaid and SmartArt share the same slide profile and export. Unknown SmartArt variants warn and fall back to Row.
+
+### SmartArt layouts
+
+- `row` / `column` use top-level items as titles and nested items as descriptions. Row directions `"73"`, `"91"`, and `"82"` step right, step left, or align. Column directions `"73"`, `"19"`, and `"46"` step down, step up, or align. Set `layout: {"direction":"73","arrow":true}` to connect the cards.
+- In a row or column card, add a Markdown image on the title line or in a nested list. Images use contain by default, and `"imageFit":"cover"` crops to fill the image slot. Relative URLs, CORS-enabled HTTP(S) images, and PNG/JPEG/WebP/GIF data URLs are supported. Missing images leave the alternative text and a warning. The exported picture is independently replaceable.
+- `process` arranges steps horizontally as chevrons or vertically with `"direction":"vertical"`. `matrix` defaults to 2×2 and accepts `columns`, `rows`, or `"auto":true`. `comparison` uses equal-width columns with an optional `colors` array.
+- `timeline` spaces milestones evenly and accepts `"direction":"vertical"`. `pyramid` and `funnel` show conceptual stages. Funnel accepts an optional `quantities` array for labels.
+- `cycle` takes 3–12 steps, optional `center`, and `"clockwise":false` for reverse order. `radial` places the first item in the center, with up to 12 surrounding child items. `hierarchy` connects nested list items in a tree and accepts `"direction":"horizontal"`. `venn` takes two set labels and an optional `intersection` label; areas are schematic.
+
+### Draw.io
+
+Choose **Import Draw.io** to select a `.drawio` / `.xml` file (up to 2 MB) or paste its XML. You can also write a fenced `drawio` code block, optionally wrapped with `::: drawio {"color":"blue","width":"90%","height":"80%"}` and a closing `:::`. Compressed and uncompressed pages retain their relative positions, basic shapes, text, groups, and lines. The PPTX stores editable straight connector segments, with endpoints attached where the source specifies nodes. Advanced shapes, formatting, and routes can be simplified, with a preview warning. HTML labels become text without loading their embedded resources. The importer uses browser XML and deflate APIs and runs locally.

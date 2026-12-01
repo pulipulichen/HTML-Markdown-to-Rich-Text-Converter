@@ -20,6 +20,7 @@ test('switches language and updates UI text immediately', async ({ page }) => {
     }
   });
 
+  await page.addInitScript(() => localStorage.setItem('markdown_content', 'Example'));
   await page.goto('/');
 
   await page.locator('#language-select').selectOption('zh-TW');

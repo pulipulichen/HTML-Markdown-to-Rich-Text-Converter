@@ -75,3 +75,14 @@
     background: #bbb;
 }
 
+
+#copy-btn[hidden], #download-smartart-btn[hidden] { display: none; }
+#download-smartart-btn:not([hidden]) { display: flex; }
+#demo-dialog, #drawio-dialog { width: min(36rem, calc(100% - 2rem)); padding: 0; }
+#demo-dialog::backdrop, #drawio-dialog::backdrop { background: rgb(0 0 0 / 40%); }
+.demo-dialog-layout { display: grid; gap: 1rem; padding: 1.25rem; }
+.demo-results { max-height: min(48dvh, 26rem); overflow-y: auto; }
+.demo-results button { display: block; width: 100%; text-align: start; padding: .55rem .75rem; }
+.demo-results button:is(:hover, :focus-visible) { background: #eff6ff; }
+
+#drawio-dialog input, #drawio-dialog textarea { min-width: 0; width: 100%; }
