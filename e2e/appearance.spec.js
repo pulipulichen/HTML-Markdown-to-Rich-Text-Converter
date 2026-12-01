@@ -30,6 +30,7 @@ test('shared appearance controls the table, Funnel preview and editable PPTX', a
   await page.locator('#sop-settings-btn').click();
   await page.getByLabel('Color Palette', { exact: true }).selectOption('yellow');
   await expect(page.locator('#appearance-swatches span')).toHaveCount(6);
+  await expect(page.getByLabel('Apply palette colors to other text')).toBeVisible();
   await expect(table.locator('thead tr')).toHaveAttribute('bgcolor', '#7F6000');
   const colors = ['fff2cc', 'f1c232', '7f6000'];
   const progression = page.getByLabel('Color Progression');
@@ -99,6 +100,7 @@ test('legacy settings migrate once, retain earlier values and reset in both lang
   await page.locator('#language-select').selectOption('zh-TW');
   await page.locator('#sop-settings-btn').click();
   await expect(page.locator('#appearance-migration-notice')).toBeVisible();
+  await expect(page.getByLabel('將色盤套用到其他文字')).toBeVisible();
   await expect(page.getByLabel('色盤', { exact: true })).toHaveValue('green');
   await expect(page.getByLabel('寬度', { exact: true })).toHaveValue('46.875%');
   await expect(page.getByLabel('高度', { exact: true })).toHaveValue('70%');
