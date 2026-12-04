@@ -41,7 +41,7 @@ description: Guide for maintaining and modifying the HTML/Markdown to Rich Text 
   - 標題層級正規化 (`normalizeHeadingLevels`) 與移除標題粗體 (`removeBoldFormattingFromHeadings`)。
   - 單格表格轉 Code Block (`convertCodeBlocksToSingleCellTables`)。
   - 表格單元格換行轉清單 (`convertTableCellBrBulletsToLists`)。
-  - 表格多餘空行/空欄裁切與合併 (`trimTrailingEmptyTableEdges`, `mergeTrailingEmptyTableCells`)。
+  - 表格結構正規化 (`normalizeTableStructure`)：全空白資料列或明確 `<br>` 空格代表可填寫表格，保留完整格線；其他比較表仍裁切尾端空欄並自動合併。
   - 各格式樣式套用 (`applyRichTextFormat`、`applySlideTextStyles`、`applyParagraphLineHeightStyles`)。
   - 標題分頁保護樣式 (`applyHeadingKeepWithNextStyles`)。
 

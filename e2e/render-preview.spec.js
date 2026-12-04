@@ -153,7 +153,7 @@ test('converts br-separated bullets inside table cells into lists for SOP format
   await expect(singleBulletCell.locator('li')).toHaveText('ISO Builder：內涵基本安裝和進階設定資訊，統一用CSV設定');
 });
 
-test('drops fully empty trailing rows and columns from tables', async ({ page }) => {
+test('preserves fully empty trailing rows and columns in fillable tables', async ({ page }) => {
   await page.goto('/');
 
   const input = page.locator('#markdown-input');
@@ -172,12 +172,82 @@ test('drops fully empty trailing rows and columns from tables', async ({ page })
   await input.fill(markdown);
 
   const table = preview.locator('table').first();
-  // Header + 5 body rows; empty trailing row removed.
-  await expect(table.locator('tr')).toHaveCount(6);
-  // Empty trailing column removed; header keeps 3 labeled columns.
-  await expect(table.locator('tr').nth(0).locator('td, th')).toHaveCount(3);
+  // Header + 5 populated body rows + 1 blank row, all four columns.
+  await expect(table.locator('tr')).toHaveCount(7);
+  for (const row of await table.locator('tr').all()) {
+    await expect(row.locator('td, th')).toHaveCount(4);
+  }
+  await expect(table.locator('[colspan], [rowspan]')).toHaveCount(0);
   await expect(table.locator('tr').nth(0).locator('td, th').nth(2)).toHaveText('ES做法');
   await expect(table.locator('tr').nth(5)).toContainText('ISO內含，可省略');
+});
+
+
+test('preserves blank form rows and clipboard grid in Doc and Slide profiles (#31)', async ({ page }) => {
+  await page.goto('/');
+  const input = page.locator('#markdown-input');
+  const table = page.locator('#preview-area table').first();
+  const profile = page.locator('.editor-toolbar #rich-text-format');
+  const markdown = [
+    '| 版本<br>Version | 出版日期<br>Issue Date | 修訂章節<br>Section Changed | 出版修訂原因<br>Reason for Issue | 備註<br>Remarks |',
+    '| --- | --- | --- | --- | --- |',
+    '| 1.0 | 2025/2/8 | All | First Draft Version | <br> |',
+    '| <br> | <br> | <br> | <br> | <br> |',
+    '| <br/> | <br/> | <br/> | <br/> | <br/> |',
+    '| | | | | |'
+  ].join('\n');
+
+  for (const value of ['plain', 'sop', 'slide-16-9', 'slide-4-3']) {
+    await page.locator(value.startsWith('slide') ? '#output-slide' : '#output-doc').click();
+    await profile.selectOption(value);
+    await input.fill(markdown);
+    await expect(table.locator('tr')).toHaveCount(5);
+    for (const row of await table.locator('tr').all()) {
+      await expect(row.locator('td, th')).toHaveCount(5);
+    }
+    await expect(table.locator('[colspan], [rowspan]')).toHaveCount(0);
+    await expect(table.locator('th').first().locator('br')).toHaveCount(1);
+    await expect(table.locator('tr').nth(1)).toContainText('First Draft Version');
+    for (const row of await table.locator('tr').all()) {
+      expect((await row.boundingBox()).height).toBeGreaterThan(8);
+    }
+    const blankCells = table.locator('tr').last().locator('td');
+    await expect(blankCells.first()).toHaveCSS('border-bottom-style', 'solid');
+    const copied = await page.evaluate(() => {
+      const doc = new DOMParser().parseFromString(
+        buildRichTextClipboardHtml(document.querySelector('#preview-area')), 'text/html');
+      const table = doc.querySelector('table');
+      return {
+        columns: Array.from(table.rows, row => row.cells.length),
+        merged: table.querySelectorAll('[colspan], [rowspan]').length,
+        blank: table.rows[4].cells[0].textContent,
+        border: table.rows[4].cells[0].style.borderBottomStyle
+      };
+    });
+    expect(copied.columns).toEqual([5, 5, 5, 5, 5]);
+    expect(copied.merged).toBe(0);
+    expect(copied.blank).toBe('\u00a0');
+    if (value === 'plain' || value.startsWith('slide')) expect(copied.border).toBe('solid');
+  }
+});
+
+test('keeps blank rows in the middle and preserves explicit blank cells without a blank row', async ({ page }) => {
+  await page.goto('/');
+  const input = page.locator('#markdown-input');
+  const table = page.locator('#preview-area table').first();
+  await input.fill('| A | B | C |\n| --- | --- | --- |\n| x | y | <br> |\n| | | |\n| z | w | |');
+  await expect(table.locator('tr')).toHaveCount(4);
+  await expect(table.locator('[colspan], [rowspan]')).toHaveCount(0);
+  await expect(table.locator('tr').nth(2).locator('td')).toHaveCount(3);
+  await input.fill('| A | B | C |\n| --- | --- | --- |\n| x | y | <br> |');
+  await expect(table.locator('tr').nth(1).locator('td')).toHaveCount(3);
+  await expect(table.locator('[colspan], [rowspan]')).toHaveCount(0);
+});
+
+test('still trims an unused trailing column in comparison tables without placeholders', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#markdown-input').fill('| A | B | |\n| --- | --- | --- |\n| x | y | |');
+  await expect(page.locator('#preview-area table tr').first().locator('th')).toHaveCount(2);
 });
 
 test('merges trailing empty non-first cells with colspan in body rows', async ({ page }) => {

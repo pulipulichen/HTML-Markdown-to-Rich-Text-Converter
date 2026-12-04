@@ -123,7 +123,7 @@ Markdown → filterMarkdown → previewMarkdownParser.parse
 
 `filter-markdown.js` 負責清單縮排、空白、粗體等既有正規化；處理一般文字時應保護 fenced code、inline code 及巢狀清單縮排。Marked block extension 將 SmartArt/Mermaid 轉成帶有 `data-smartart` 設定與 `.smartart-source` 的 figure DOM。一般 Markdown 保持原本 Marked 管線。
 
-`render-preview.js` 處理標題、表格、code block、巢狀清單、字級、行高等 DOM 格式。圖形 renderer 在這之後運作，對有效區塊產生 `.smartart-image`，保留來源供後續剪貼簿處理。
+`render-preview.js` 處理標題、表格、code block、巢狀清單、字級、行高等 DOM 格式。表格若含全空白資料列或僅含 `<br>` 的空白儲存格，視為可填寫表格並保留所有列欄與格線；其他比較表仍保留尾端空欄裁切及自動 colspan。圖形 renderer 在這之後運作，對有效區塊產生 `.smartart-image`，保留來源供後續剪貼簿處理。
 
 ### 5.2 富文本輸出與反向貼上
 

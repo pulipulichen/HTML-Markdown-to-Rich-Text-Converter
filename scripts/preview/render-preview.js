@@ -51,8 +51,7 @@ function updatePreview(
         }
     });
     convertTableCellBrBulletsToLists(previewArea);
-    trimTrailingEmptyTableEdges(previewArea);
-    mergeTrailingEmptyTableCells(previewArea);
+    normalizeTableStructure(previewArea);
 
     if (!isSlideFormat) {
         normalizeHeadingLevels(previewArea, topHeadingLevel);
@@ -428,35 +427,39 @@ function isTableCellEmpty(cell) {
 }
 
 /**
- * Drop fully empty trailing rows (from the bottom) and fully empty trailing
- * columns (from the right) before other table cell transforms run.
+ * A fully blank body row or an explicit blank <br> cell denotes a fillable
+ * table. Keep its entire grid; legacy comparison tables without placeholders
+ * still use trailing-column cleanup and automatic colspan.
  */
-function trimTrailingEmptyTableEdges(container) {
+function normalizeTableStructure(container) {
     Array.from(container.querySelectorAll("table")).forEach(table => {
         if (table.hasAttribute("data-code-block-table")) {
             return;
         }
 
-        trimTrailingEmptyRows(table);
-        trimTrailingEmptyColumns(table);
-    });
-}
+        const rows = Array.from(table.rows);
+        const preserveGrid = rows.some((row, index) => {
+            const cells = Array.from(row.cells);
+            return (index > 0 && cells.length > 0 && cells.every(isTableCellEmpty)) ||
+                cells.some(cell => isTableCellEmpty(cell) && cell.querySelector("br"));
+        });
 
-function isTableRowEmpty(row) {
-    const cells = Array.from(row.cells);
-    return cells.length === 0 || cells.every(isTableCellEmpty);
-}
-
-function trimTrailingEmptyRows(table) {
-    // Keep the header row even if somehow empty.
-    while (table.rows.length > 1) {
-        const lastRow = table.rows[table.rows.length - 1];
-        if (!isTableRowEmpty(lastRow)) {
-            break;
+        if (preserveGrid) {
+            rows.forEach(row => {
+                Array.from(row.cells).forEach(cell => {
+                    // A non-breaking space gives blank cells a normal line box
+                    // and survives rich-text clipboard serialization.
+                    if (isTableCellEmpty(cell) && !cell.querySelector("br")) {
+                        cell.textContent = "\u00a0";
+                    }
+                });
+            });
+            return;
         }
 
-        lastRow.remove();
-    }
+        trimTrailingEmptyColumns(table);
+        Array.from(table.rows).slice(1).forEach(mergeTrailingEmptyNonFirstCellsInRow);
+    });
 }
 
 function trimTrailingEmptyColumns(table) {
@@ -490,23 +493,6 @@ function trimTrailingEmptyColumns(table) {
  * its right is empty, merge those empty cells into the filled cell via colspan.
  * The first column is never merged away.
  */
-function mergeTrailingEmptyTableCells(container) {
-    Array.from(container.querySelectorAll("table")).forEach(table => {
-        if (table.hasAttribute("data-code-block-table")) {
-            return;
-        }
-
-        Array.from(table.rows).forEach((row, rowIndex) => {
-            // Keep header columns intact so column labels stay aligned.
-            if (rowIndex === 0) {
-                return;
-            }
-
-            mergeTrailingEmptyNonFirstCellsInRow(row);
-        });
-    });
-}
-
 function mergeTrailingEmptyNonFirstCellsInRow(row) {
     const cells = Array.from(row.cells);
     if (cells.length < 3) {
@@ -850,6 +836,7 @@ function applyPlainTableStyles(container) {
 
         Array.from(table.querySelectorAll("td, th")).forEach(cell => {
             cell.style.padding = "2px 6px";
+            cell.style.border = "1px solid #000000";
         });
     });
 }
