@@ -244,43 +244,58 @@ test('keeps blank rows in the middle and preserves explicit blank cells without 
   await expect(table.locator('[colspan], [rowspan]')).toHaveCount(0);
 });
 
-test('still trims an unused trailing column in comparison tables without placeholders', async ({ page }) => {
+test('preserves ordinary blank form cells and all-empty columns in every profile (#32)', async ({ page }) => {
   await page.goto('/');
-  await page.locator('#markdown-input').fill('| A | B | |\n| --- | --- | --- |\n| x | y | |');
-  await expect(page.locator('#preview-area table tr').first().locator('th')).toHaveCount(2);
-});
-
-test('merges trailing empty non-first cells with colspan in body rows', async ({ page }) => {
-  await page.goto('/');
-
   const input = page.locator('#markdown-input');
-  const preview = page.locator('#preview-area');
+  const table = page.locator('#preview-area table').first();
+  const profile = page.locator('.editor-toolbar #rich-text-format');
   const markdown = [
-    '| 角色 | PVE原生做法 | ES做法 |',
-    '| --- | --- | --- |',
-    '| 待安裝主機 | 必備 | |',
-    '| ISO Builder | PVE套件指令 | |',
-    '| PXE Server | 可選，或用PVE交付 | |',
-    '| Answer Server | PDM | ISO內含 |',
-    '| First-boot<br>Answer Server | 無 | ISO內含 |'
+    '| 通知對象 | 用途 | 客戶填寫 | |',
+    '| --- | --- | --- | --- |',
+    '| PROD | 正式環境告警 |   | |',
+    '| TEST | 測試環境告警 | | |',
+    '| MGMT | 管理主機告警 | Group A | |',
+    '| Barman | | 備份告警 | |'
   ].join('\n');
 
-  await input.fill(markdown);
+  for (const value of ['plain', 'sop', 'slide-16-9', 'slide-4-3']) {
+    await page.locator(value.startsWith('slide') ? '#output-slide' : '#output-doc').click();
+    await profile.selectOption(value);
+    await input.fill(markdown);
+    await expect(table.locator('tr')).toHaveCount(5);
+    for (const row of await table.locator('tr').all()) {
+      await expect(row.locator('td, th')).toHaveCount(4);
+    }
+    await expect(table.locator('[colspan], [rowspan]')).toHaveCount(0);
+    const blank = table.locator('tr').nth(1).locator('td').nth(2);
+    await expect(blank).toHaveCSS('border-right-style', 'solid');
+    const copied = await page.evaluate(() => {
+      const doc = new DOMParser().parseFromString(
+        buildRichTextClipboardHtml(document.querySelector('#preview-area')), 'text/html');
+      const table = doc.querySelector('table');
+      return {
+        cells: Array.from(table.rows, row => Array.from(row.cells, cell => cell.textContent)),
+        merged: table.querySelectorAll('[colspan], [rowspan]').length
+      };
+    });
+    expect(copied.cells).toEqual([
+      ['通知對象', '用途', '客戶填寫', '\u00a0'],
+      ['PROD', '正式環境告警', '\u00a0', '\u00a0'],
+      ['TEST', '測試環境告警', '\u00a0', '\u00a0'],
+      ['MGMT', '管理主機告警', 'Group A', '\u00a0'],
+      ['Barman', '\u00a0', '備份告警', '\u00a0']
+    ]);
+    expect(copied.merged).toBe(0);
+  }
+});
 
-  const table = preview.locator('table').first();
-  const mergedRow = table.locator('tr').nth(1);
-  await expect(mergedRow.locator('td, th')).toHaveCount(2);
-  await expect(mergedRow.locator('td, th').nth(1)).toHaveAttribute('colspan', '2');
-  await expect(mergedRow.locator('td, th').nth(1)).toHaveText('必備');
-
-  await expect(table.locator('tr').nth(2).locator('td, th').nth(1)).toHaveAttribute('colspan', '2');
-  await expect(table.locator('tr').nth(3).locator('td, th').nth(1)).toHaveAttribute('colspan', '2');
-
-  const unmergedRow = table.locator('tr').nth(4);
-  await expect(unmergedRow.locator('td, th')).toHaveCount(3);
-  await expect(unmergedRow.locator('td, th').nth(1)).not.toHaveAttribute('colspan');
-  await expect(unmergedRow.locator('td, th').nth(1)).toHaveText('PDM');
-  await expect(unmergedRow.locator('td, th').nth(2)).toHaveText('ISO內含');
+test('keeps explicit HTML cell spans without inferring new spans', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#markdown-input').fill('<table><tr><th colspan="2">Header</th></tr><tr><td>A</td><td></td></tr></table>');
+  const table = page.locator('#preview-area table').first();
+  await expect(table.locator('th')).toHaveAttribute('colspan', '2');
+  await expect(table.locator('tr').nth(1).locator('td')).toHaveCount(2);
+  await expect(table.locator('[colspan]')).toHaveCount(1);
 });
 
 test('converts asterisk bullets inside table cells into lists', async ({ page }) => {

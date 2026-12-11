@@ -427,9 +427,9 @@ function isTableCellEmpty(cell) {
 }
 
 /**
- * A fully blank body row or an explicit blank <br> cell denotes a fillable
- * table. Keep its entire grid; legacy comparison tables without placeholders
- * still use trailing-column cleanup and automatic colspan.
+ * Preserve the table grid exactly as parsed. Blank cells are often form fields;
+ * do not infer colspan or drop columns from their contents. Explicit HTML spans
+ * remain untouched. A non-breaking space keeps blank cells editable on paste.
  */
 function normalizeTableStructure(container) {
     Array.from(container.querySelectorAll("table")).forEach(table => {
@@ -437,98 +437,14 @@ function normalizeTableStructure(container) {
             return;
         }
 
-        const rows = Array.from(table.rows);
-        const preserveGrid = rows.some((row, index) => {
-            const cells = Array.from(row.cells);
-            return (index > 0 && cells.length > 0 && cells.every(isTableCellEmpty)) ||
-                cells.some(cell => isTableCellEmpty(cell) && cell.querySelector("br"));
-        });
-
-        if (preserveGrid) {
-            rows.forEach(row => {
-                Array.from(row.cells).forEach(cell => {
-                    // A non-breaking space gives blank cells a normal line box
-                    // and survives rich-text clipboard serialization.
-                    if (isTableCellEmpty(cell) && !cell.querySelector("br")) {
-                        cell.textContent = "\u00a0";
-                    }
-                });
+        Array.from(table.rows).forEach(row => {
+            Array.from(row.cells).forEach(cell => {
+                if (isTableCellEmpty(cell) && !cell.querySelector("br")) {
+                    cell.textContent = "\u00a0";
+                }
             });
-            return;
-        }
-
-        trimTrailingEmptyColumns(table);
-        Array.from(table.rows).slice(1).forEach(mergeTrailingEmptyNonFirstCellsInRow);
-    });
-}
-
-function trimTrailingEmptyColumns(table) {
-    while (true) {
-        const rows = Array.from(table.rows);
-        if (rows.length === 0) {
-            return;
-        }
-
-        const columnCount = Math.min(...rows.map(row => row.cells.length));
-        if (columnCount <= 1) {
-            return;
-        }
-
-        const lastColumnIndex = columnCount - 1;
-        const columnIsEmpty = rows.every(row => isTableCellEmpty(row.cells[lastColumnIndex]));
-        if (!columnIsEmpty) {
-            return;
-        }
-
-        rows.forEach(row => {
-            if (row.cells.length > lastColumnIndex) {
-                row.cells[lastColumnIndex].remove();
-            }
         });
-    }
-}
-
-/**
- * When a body row has exactly one non-first cell with content and every cell to
- * its right is empty, merge those empty cells into the filled cell via colspan.
- * The first column is never merged away.
- */
-function mergeTrailingEmptyNonFirstCellsInRow(row) {
-    const cells = Array.from(row.cells);
-    if (cells.length < 3) {
-        return;
-    }
-
-    const nonFirstCells = cells.slice(1);
-    const filledRelativeIndexes = [];
-
-    nonFirstCells.forEach((cell, index) => {
-        if (!isTableCellEmpty(cell)) {
-            filledRelativeIndexes.push(index);
-        }
     });
-
-    if (filledRelativeIndexes.length !== 1) {
-        return;
-    }
-
-    const filledRelativeIndex = filledRelativeIndexes[0];
-    if (filledRelativeIndex === nonFirstCells.length - 1) {
-        return;
-    }
-
-    const filledAbsoluteIndex = filledRelativeIndex + 1;
-    const span = cells.length - filledAbsoluteIndex;
-    if (span < 2) {
-        return;
-    }
-
-    const filledCell = cells[filledAbsoluteIndex];
-    for (let index = cells.length - 1; index > filledAbsoluteIndex; index -= 1) {
-        cells[index].remove();
-    }
-
-    filledCell.setAttribute("colspan", String(span));
 }
 
 function convertCellBrBulletsToList(cell) {
