@@ -238,7 +238,9 @@ function applyRichTextFormat(container, richTextFormat, slideTableOptions = DEFA
         applyPlainCodeBlockTableStyles(container);
     }
 
-    const { tableWidth, tableHeight } = slideTableOptions;
+    // Document tables use their natural content height. Shared Appearance height
+    // is only used by slide tables and diagrams, never by document tables.
+    const { tableWidth } = slideTableOptions;
     for (const table of container.querySelectorAll("table:not([data-code-block-table])")) {
         if (tableWidth === "auto") {
             table.removeAttribute("width");
@@ -247,13 +249,6 @@ function applyRichTextFormat(container, richTextFormat, slideTableOptions = DEFA
             const width = (tableWidth * 100) + "%";
             table.setAttribute("width", width);
             table.style.width = width;
-        }
-        if (tableHeight === "auto") {
-            table.removeAttribute("height");
-        } else if (typeof tableHeight === "number") {
-            const height = resolveSlideTableSizePx(tableHeight, richTextFormat, "Height");
-            table.setAttribute("height", height);
-            table.style.height = height + "px";
         }
     }
 }

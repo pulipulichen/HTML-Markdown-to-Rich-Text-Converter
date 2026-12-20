@@ -90,3 +90,63 @@ test('diagram settings, demo picker and download fit a narrow viewport', async (
   await expect(results).toBeVisible();
   expect(await results.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
 });
+
+
+test('Doc table rows and clipboard keep natural height regardless of saved Slide height', async ({ page }) => {
+  await page.goto('/');
+  const input = page.locator('#markdown-input');
+  const profile = page.locator('#rich-text-format');
+  const table = page.locator('#preview-area table').first();
+  const markdown = '| A | B |\n| --- | --- |\n| One | Two |\n| Three | Four |\n| | |';
+  await input.fill(markdown);
+  await page.evaluate(() => document.fonts.ready);
+
+  const heights = () => table.evaluate(element =>
+    Array.from(element.rows, row => row.getBoundingClientRect().height));
+  const docProfiles = ['sop', 'plain', 'gmail-printable'];
+  const baseline = {};
+  for (const doc of docProfiles) {
+    await profile.selectOption(doc);
+    await expect(table.locator('tr')).toHaveCount(4);
+    baseline[doc] = await heights();
+  }
+
+  await page.locator('#output-slide').click();
+  await page.locator('#sop-settings-btn').click();
+  await page.locator('#appearance-height').fill('100%');
+  await page.locator('#appearance-height').press('Tab');
+  await page.locator('#sop-settings-close-btn').click();
+
+  for (const [slide, expectedHeight] of [['slide-16-9', '420'], ['slide-4-3', '600']]) {
+    await profile.selectOption(slide);
+    await expect(table).toHaveAttribute('height', expectedHeight);
+    await expect(table.locator('tr').nth(1)).toHaveAttribute('height', /\d+/);
+    await page.locator('#output-doc').click();
+
+    for (const doc of docProfiles) {
+      await profile.selectOption(doc);
+      await expect(table).not.toHaveAttribute('data-slide-table', /.+/);
+      await expect(table.locator('tr')).toHaveCount(4);
+      await expect.poll(() => heights()).toEqual(baseline[doc]);
+      const hasFixedHeight = await page.evaluate(() => {
+        const preview = document.getElementById('preview-area');
+        const clipboard = new DOMParser().parseFromString(buildRichTextClipboardHtml(preview), 'text/html');
+        return [preview, clipboard].some(root =>
+          Array.from(root.querySelectorAll('table, tr, th, td')).some(node =>
+            node.hasAttribute('height') || node.style.height !== ''));
+      });
+      expect(hasFixedHeight).toBe(false);
+    }
+
+    await page.locator('#output-slide').click();
+    await expect(profile).toHaveValue(slide);
+    await expect(table).toHaveAttribute('height', expectedHeight);
+  }
+  await page.locator('#output-doc').click();
+  await page.reload();
+  await expect(table).not.toHaveAttribute('height', /.+/);
+  await expect(table.locator('tr')).toHaveCount(4);
+  await expect(input).toHaveValue(markdown);
+  await page.locator('#output-slide').click();
+  await expect(table).toHaveAttribute('height', '600');
+});

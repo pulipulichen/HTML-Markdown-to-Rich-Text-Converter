@@ -105,7 +105,7 @@ localStorage 保存 `markdown_content`、`rich_text_format`、`output_profile_do
 ### 4.3 外觀設定優先順序
 
 - SmartArt 有效 `layout.size` 或 `size` 同時指定寬高。各軸其餘的優先順序為 `layout.width/height`、Markdown 的 `width/height`、渲染預設值。
-- 尺寸依序採用有效 Markdown 區塊參數、共用外觀設定及 Profile 預設。可用大於 0 且不超過 1 的小數、百分比或 Auto。Doc 表格寬度為百分比，高度以 16:9 表格可用高度為基準。Slide 表格及圖形各自依同一 Profile 的可用區域換算。Auto 的 HTML 表格不強制尺寸。
+- 尺寸依序採用有效 Markdown 區塊參數、共用外觀設定及 Profile 預設。可用大於 0 且不超過 1 的小數、百分比或 Auto。Doc 表格寬度為百分比，列高依內容自然呈現，不套用共用外觀的高度設定或任何投影片高度基準；共用外觀高度仍適用於圖形及 Slide 表格。Slide 表格及圖形各自依同一 Profile 的可用區域換算。Auto 的 HTML 表格不強制尺寸。
 - 同一份色盤供表頭、次要表頭、交錯列與 SmartArt 使用，各類形狀保留自己的色彩角色。SmartArt 依元素順序或階層深度取樣，較長的清單在相鄰色階之間插值。每個模型 shape 只存一個實色填滿值，Canvas 和 PPTX 直接讀取該值。語意色及 Draw.io 來源色保留。
 - Slide 模式由 Profile 決定全文件 aspect ratio；與 Markdown 明示比例不同時顯示提示。
 - Doc 模式沿用第一個有效 Markdown 明示比例，無指定時 16:9；同一 PPTX 僅有一種頁面尺寸。
