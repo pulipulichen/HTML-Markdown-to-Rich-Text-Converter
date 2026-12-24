@@ -13,8 +13,17 @@ import {
     PARAGRAPH_LINE_HEIGHT_KEY,
     PREVIEW_FONT_KEY,
     MARKDOWN_CONTENT_KEY,
+    DEFAULT_TOP_HEADING_LEVEL,
+    DEFAULT_CODE_BLOCK_TO_TABLE,
+    DEFAULT_BLANK_LINE_AFTER_TABLES,
+    DEFAULT_REMOVE_HEADING_BOLD,
+    DEFAULT_PARAGRAPH_LINE_HEIGHT,
+    DEFAULT_PREVIEW_FONT,
+    DEFAULT_SLIDE_LINE_HEIGHT,
     DEFAULT_SLIDE_TABLE_FONT_SIZE,
     DEFAULT_SLIDE_TEXT_FONT_SIZE,
+    DEFAULT_SLIDE_APPLY_TABLE_COLORS_TO_TEXT,
+    DEFAULT_SLIDE_HEADER_TYPE,
     fetchDefaultMarkdown,
     updateRichTextFormatUI,
     applyParagraphLineHeight,
@@ -60,7 +69,10 @@ export function bindEditorActions({ elements, t, updateEditorPreview, getSmartAr
         slideHeaderTypeSelect,
         paragraphLineHeightSelect,
         previewFontSelect,
-        renderSettingsElements
+        renderSettingsElements,
+        documentResetBtn,
+        typographyResetBtn,
+        tableResetBtn
     } = elements;
 
     markdownInput.addEventListener("input", () => {
@@ -166,6 +178,43 @@ export function bindEditorActions({ elements, t, updateEditorPreview, getSmartAr
         previewFontSelect.value = font;
         updateEditorPreview();
         localStorage.setItem(PREVIEW_FONT_KEY, font);
+    });
+
+    documentResetBtn?.addEventListener("click", () => {
+        topHeadingLevelSelect.value = DEFAULT_TOP_HEADING_LEVEL;
+        codeBlockToTableCheckbox.checked = DEFAULT_CODE_BLOCK_TO_TABLE;
+        if (blankLineAfterTablesCheckbox) blankLineAfterTablesCheckbox.checked = DEFAULT_BLANK_LINE_AFTER_TABLES;
+        if (removeHeadingBoldCheckbox) removeHeadingBoldCheckbox.checked = DEFAULT_REMOVE_HEADING_BOLD;
+
+        localStorage.setItem(TOP_HEADING_LEVEL_KEY, DEFAULT_TOP_HEADING_LEVEL);
+        localStorage.setItem(CODE_BLOCK_TO_TABLE_KEY, String(DEFAULT_CODE_BLOCK_TO_TABLE));
+        localStorage.setItem(BLANK_LINE_AFTER_TABLES_KEY, String(DEFAULT_BLANK_LINE_AFTER_TABLES));
+        localStorage.setItem(REMOVE_HEADING_BOLD_KEY, String(DEFAULT_REMOVE_HEADING_BOLD));
+        updateEditorPreview();
+    });
+
+    typographyResetBtn?.addEventListener("click", () => {
+        previewFontSelect.value = applyPreviewFont(previewArea, DEFAULT_PREVIEW_FONT);
+        paragraphLineHeightSelect.value = applyParagraphLineHeight(previewArea, DEFAULT_PARAGRAPH_LINE_HEIGHT);
+        slideLineHeightSelect.value = DEFAULT_SLIDE_LINE_HEIGHT;
+        slideTextFontSizeSelect.value = DEFAULT_SLIDE_TEXT_FONT_SIZE;
+
+        localStorage.setItem(PREVIEW_FONT_KEY, DEFAULT_PREVIEW_FONT);
+        localStorage.setItem(PARAGRAPH_LINE_HEIGHT_KEY, DEFAULT_PARAGRAPH_LINE_HEIGHT);
+        localStorage.setItem(SLIDE_LINE_HEIGHT_KEY, DEFAULT_SLIDE_LINE_HEIGHT);
+        localStorage.setItem(SLIDE_TEXT_FONT_SIZE_KEY, DEFAULT_SLIDE_TEXT_FONT_SIZE);
+        updateEditorPreview();
+    });
+
+    tableResetBtn?.addEventListener("click", () => {
+        slideHeaderTypeSelect.value = DEFAULT_SLIDE_HEADER_TYPE;
+        slideTableFontSizeSelect.value = DEFAULT_SLIDE_TABLE_FONT_SIZE;
+        slideApplyTableColorsToTextCheckbox.checked = DEFAULT_SLIDE_APPLY_TABLE_COLORS_TO_TEXT;
+
+        localStorage.setItem(SLIDE_HEADER_TYPE_KEY, DEFAULT_SLIDE_HEADER_TYPE);
+        localStorage.setItem(SLIDE_TABLE_FONT_SIZE_KEY, DEFAULT_SLIDE_TABLE_FONT_SIZE);
+        localStorage.setItem(SLIDE_APPLY_TABLE_COLORS_TO_TEXT_KEY, String(DEFAULT_SLIDE_APPLY_TABLE_COLORS_TO_TEXT));
+        updateEditorPreview();
     });
 
     pasteModeSelect.addEventListener("change", () => {

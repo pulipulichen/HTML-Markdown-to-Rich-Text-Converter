@@ -104,7 +104,19 @@ export function bindAppearance(t, updatePreview) {
     for (const [key, control] of Object.entries(controls)) {
         control.addEventListener("change", () => save({ ...settings, [key]: control.value, migrationConflict: false }));
     }
-    document.getElementById("appearance-reset").addEventListener("click", () => save(DEFAULTS));
+    document.getElementById("appearance-reset").addEventListener("click", () => save({
+        ...settings,
+        palette: DEFAULTS.palette,
+        width: DEFAULTS.width,
+        height: DEFAULTS.height,
+        migrationConflict: false
+    }));
+    document.getElementById("smartart-reset").addEventListener("click", () => save({
+        ...settings,
+        progression: DEFAULTS.progression,
+        fontSize: DEFAULTS.fontSize,
+        migrationConflict: false
+    }));
     display();
 
     const effectiveSize = value => value === "auto" ? value : sizeRatio(value);

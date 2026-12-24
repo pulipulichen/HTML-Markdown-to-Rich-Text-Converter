@@ -15,12 +15,17 @@ export const PREVIEW_FONT_KEY = "preview_font";
 export const MARKDOWN_CONTENT_KEY = "markdown_content";
 
 export const VALID_RICH_TEXT_FORMATS = Object.keys(OutputProfiles.profiles);
+export const DEFAULT_TOP_HEADING_LEVEL = "2";
+export const DEFAULT_CODE_BLOCK_TO_TABLE = false;
+export const DEFAULT_BLANK_LINE_AFTER_TABLES = true;
+export const DEFAULT_REMOVE_HEADING_BOLD = true;
 export const VALID_PARAGRAPH_LINE_HEIGHTS = ["1", "1.15", "1.5"];
 export const DEFAULT_PARAGRAPH_LINE_HEIGHT = "1.5";
 export const DEFAULT_SLIDE_LINE_HEIGHT = "1.15";
 export const VALID_SLIDE_FONT_SIZES = ["12", "14", "16", "18", "20", "22", "24"];
 export const DEFAULT_SLIDE_TABLE_FONT_SIZE = "18";
 export const DEFAULT_SLIDE_TEXT_FONT_SIZE = "20";
+export const DEFAULT_SLIDE_APPLY_TABLE_COLORS_TO_TEXT = false;
 export const VALID_SLIDE_HEADER_TYPES = ["both-primary", "column-primary", "row-primary"];
 export const DEFAULT_SLIDE_HEADER_TYPE = "both-primary";
 
@@ -98,8 +103,8 @@ export function loadCodeBlockToTable(codeBlockToTableCheckbox) {
     const savedCodeBlockToTable = localStorage.getItem(CODE_BLOCK_TO_TABLE_KEY);
 
     if (savedCodeBlockToTable === null) {
-        codeBlockToTableCheckbox.checked = true;
-        localStorage.setItem(CODE_BLOCK_TO_TABLE_KEY, "true");
+        codeBlockToTableCheckbox.checked = DEFAULT_CODE_BLOCK_TO_TABLE;
+        localStorage.setItem(CODE_BLOCK_TO_TABLE_KEY, String(DEFAULT_CODE_BLOCK_TO_TABLE));
         return;
     }
 
@@ -114,8 +119,8 @@ export function loadBlankLineAfterTables(blankLineAfterTablesCheckbox) {
     const savedBlankLineAfterTables = localStorage.getItem(BLANK_LINE_AFTER_TABLES_KEY);
 
     if (savedBlankLineAfterTables === null) {
-        blankLineAfterTablesCheckbox.checked = true;
-        localStorage.setItem(BLANK_LINE_AFTER_TABLES_KEY, "true");
+        blankLineAfterTablesCheckbox.checked = DEFAULT_BLANK_LINE_AFTER_TABLES;
+        localStorage.setItem(BLANK_LINE_AFTER_TABLES_KEY, String(DEFAULT_BLANK_LINE_AFTER_TABLES));
         return;
     }
 
@@ -130,8 +135,8 @@ export function loadRemoveHeadingBold(removeHeadingBoldCheckbox) {
     const savedRemoveHeadingBold = localStorage.getItem(REMOVE_HEADING_BOLD_KEY);
 
     if (savedRemoveHeadingBold === null) {
-        removeHeadingBoldCheckbox.checked = true;
-        localStorage.setItem(REMOVE_HEADING_BOLD_KEY, "true");
+        removeHeadingBoldCheckbox.checked = DEFAULT_REMOVE_HEADING_BOLD;
+        localStorage.setItem(REMOVE_HEADING_BOLD_KEY, String(DEFAULT_REMOVE_HEADING_BOLD));
         return;
     }
 
@@ -188,9 +193,9 @@ export function loadSlideApplyTableColorsToText(slideApplyTableColorsToTextCheck
     const savedValue = localStorage.getItem(SLIDE_APPLY_TABLE_COLORS_TO_TEXT_KEY);
 
     if (savedValue === null) {
-        slideApplyTableColorsToTextCheckbox.checked = false;
-        localStorage.setItem(SLIDE_APPLY_TABLE_COLORS_TO_TEXT_KEY, "false");
-        return false;
+        slideApplyTableColorsToTextCheckbox.checked = DEFAULT_SLIDE_APPLY_TABLE_COLORS_TO_TEXT;
+        localStorage.setItem(SLIDE_APPLY_TABLE_COLORS_TO_TEXT_KEY, String(DEFAULT_SLIDE_APPLY_TABLE_COLORS_TO_TEXT));
+        return DEFAULT_SLIDE_APPLY_TABLE_COLORS_TO_TEXT;
     }
 
     slideApplyTableColorsToTextCheckbox.checked = savedValue === "true";
@@ -287,7 +292,9 @@ export function updateRichTextFormatUI(richTextFormatSelect, renderSettingsEleme
         extraSection,
         slideSection,
         sopTopHeadingHint,
-        gmailPrintableHint
+        gmailPrintableHint,
+        documentModeHint,
+        tableModeHint
     } = renderSettingsElements;
     const isGmailFormat = format === "gmail-printable";
 
@@ -297,4 +304,6 @@ export function updateRichTextFormatUI(richTextFormatSelect, renderSettingsEleme
     slideSection?.classList.toggle("hidden", !isSlideFormat);
     sopTopHeadingHint?.classList.toggle("hidden", !isSopFormat);
     gmailPrintableHint?.classList.toggle("hidden", !isGmailFormat);
+    documentModeHint?.classList.toggle("hidden", !isSlideFormat);
+    tableModeHint?.classList.toggle("hidden", isSlideFormat);
 }

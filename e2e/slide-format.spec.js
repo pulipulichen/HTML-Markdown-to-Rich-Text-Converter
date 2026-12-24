@@ -107,6 +107,7 @@ test('applies slide table width full, half, and auto options', async ({ page }) 
   const previewTable = page.locator('#preview-area table').first();
 
   await page.locator('#sop-settings-btn').click();
+  await page.locator('#render-settings-tab-appearance').click();
   await page.locator('#rich-text-format').selectOption('slide-16-9');
   await expect(page.locator('#appearance-width')).toHaveValue('');
   await page.locator('#sop-settings-close-btn').click();
@@ -116,6 +117,7 @@ test('applies slide table width full, half, and auto options', async ({ page }) 
   await expect(previewTable).toHaveAttribute('data-slide-table-width', 'full');
 
   await page.locator('#sop-settings-btn').click();
+  await page.locator('#render-settings-tab-appearance').click();
   await page.locator('#appearance-width').fill('50%');
   await page.locator('#appearance-width').press('Tab');
   await page.locator('#sop-settings-close-btn').click();
@@ -125,6 +127,7 @@ test('applies slide table width full, half, and auto options', async ({ page }) 
   await expect(previewTable).toHaveAttribute('style', /width:\s*480px/);
 
   await page.locator('#sop-settings-btn').click();
+  await page.locator('#render-settings-tab-appearance').click();
   await page.locator('#appearance-width').fill('auto');
   await page.locator('#appearance-width').press('Tab');
   await page.locator('#sop-settings-close-btn').click();
@@ -148,6 +151,7 @@ test('applies slide table height full, half, and auto options', async ({ page })
   const previewTable = page.locator('#preview-area table').first();
 
   await page.locator('#sop-settings-btn').click();
+  await page.locator('#render-settings-tab-appearance').click();
   await page.locator('#rich-text-format').selectOption('slide-16-9');
   await expect(page.locator('#appearance-height')).toHaveValue('');
   await page.locator('#sop-settings-close-btn').click();
@@ -161,6 +165,7 @@ test('applies slide table height full, half, and auto options', async ({ page })
   await expect(previewTable.locator('tr').nth(1)).toHaveAttribute('height', '131');
 
   await page.locator('#sop-settings-btn').click();
+  await page.locator('#render-settings-tab-appearance').click();
   await page.locator('#appearance-height').fill('50%');
   await page.locator('#appearance-height').press('Tab');
   await page.locator('#sop-settings-close-btn').click();
@@ -171,6 +176,7 @@ test('applies slide table height full, half, and auto options', async ({ page })
   await expect(previewTable.locator('tr').nth(0)).toHaveAttribute('height', '27');
 
   await page.locator('#sop-settings-btn').click();
+  await page.locator('#render-settings-tab-appearance').click();
   await page.locator('#appearance-height').fill('auto');
   await page.locator('#appearance-height').press('Tab');
   await page.locator('#sop-settings-close-btn').click();
@@ -194,6 +200,7 @@ test('applies slide header type primary and secondary colors', async ({ page }) 
   const previewTable = page.locator('#preview-area table').first();
 
   await page.locator('#sop-settings-btn').click();
+  await page.locator('#render-settings-tab-table').click();
   await page.locator('#rich-text-format').selectOption('slide-16-9');
   await page.locator('#slide-header-type').selectOption('column-primary');
   await page.locator('#sop-settings-close-btn').click();
@@ -213,6 +220,7 @@ test('applies slide header type primary and secondary colors', async ({ page }) 
   await expect(secondRowSecondCell).toHaveAttribute('bgcolor', '#FCFCFC');
 
   await page.locator('#sop-settings-btn').click();
+  await page.locator('#render-settings-tab-table').click();
   await page.locator('#slide-header-type').selectOption('row-primary');
   await page.locator('#sop-settings-close-btn').click();
 
@@ -230,6 +238,7 @@ test('resets body font size to 12pt when switching from slide back to SOP', asyn
   await input.fill('Hello paragraph.\n\n- List item');
 
   await page.locator('#sop-settings-btn').click();
+  await page.locator('#render-settings-tab-typography').click();
   await page.locator('#rich-text-format').selectOption('slide-16-9');
   await page.locator('#slide-text-font-size').selectOption('22');
   await page.locator('#sop-settings-close-btn').click();
@@ -238,6 +247,7 @@ test('resets body font size to 12pt when switching from slide back to SOP', asyn
   await expect(preview.locator('p').first()).toHaveAttribute('style', /font-size:\s*22pt/);
 
   await page.locator('#sop-settings-btn').click();
+  await page.locator('#render-settings-tab-typography').click();
   await page.locator('#rich-text-format').selectOption('sop');
   await page.locator('#sop-settings-close-btn').click();
 
@@ -252,14 +262,16 @@ test('applies slide line height and separate table/text font sizes', async ({ pa
   const preview = page.locator('#preview-area');
 
   await page.locator('#sop-settings-btn').click();
+  await page.locator('#render-settings-tab-typography').click();
   await page.locator('#rich-text-format').selectOption('slide-16-9');
   await expect(page.locator('#slide-line-height')).toHaveValue('1.15');
-  await expect(page.locator('#slide-table-font-size')).toHaveValue('18');
   await expect(page.locator('#slide-text-font-size')).toHaveValue('20');
 
   await page.locator('#slide-line-height').selectOption('1.5');
-  await page.locator('#slide-table-font-size').selectOption('16');
   await page.locator('#slide-text-font-size').selectOption('22');
+  await page.locator('#render-settings-tab-table').click();
+  await expect(page.locator('#slide-table-font-size')).toHaveValue('18');
+  await page.locator('#slide-table-font-size').selectOption('16');
   await page.locator('#sop-settings-close-btn').click();
 
   await input.fill('# Title\n\nHello paragraph.\n\n- List item\n\n| A | B |\n| --- | --- |\n| 1 | 2 |');
@@ -278,6 +290,7 @@ test('applies table colors to non-table text and bold emphasis when enabled', as
   const preview = page.locator('#preview-area');
 
   await page.locator('#sop-settings-btn').click();
+  await page.locator('#render-settings-tab-table').click();
   await page.locator('#rich-text-format').selectOption('slide-16-9');
   await page.locator('#slide-apply-table-colors-to-text').check();
   await page.locator('#sop-settings-close-btn').click();
@@ -295,11 +308,14 @@ test('keeps slide format and slide settings after reload', async ({ page }) => {
 
   await page.locator('#sop-settings-btn').click();
   await page.locator('#rich-text-format').selectOption('slide-16-9');
+  await page.locator('#render-settings-tab-table').click();
   await page.locator('#slide-header-type').selectOption('row-primary');
   await page.locator('#slide-table-font-size').selectOption('16');
-  await page.locator('#slide-text-font-size').selectOption('22');
   await page.locator('#slide-apply-table-colors-to-text').check();
+  await page.locator('#render-settings-tab-typography').click();
+  await page.locator('#slide-text-font-size').selectOption('22');
   await page.locator('#slide-line-height').selectOption('1');
+  await page.locator('#render-settings-tab-appearance').click();
   await page.locator('#appearance-width').fill('50%');
   await page.locator('#appearance-width').press('Tab');
   await page.locator('#appearance-height').fill('auto');
@@ -335,11 +351,14 @@ test('keeps slide format and slide settings after reload', async ({ page }) => {
   await page.locator('#sop-settings-btn').click();
 
   await expect(page.locator('#rich-text-format')).toHaveValue('slide-16-9');
+  await page.locator('#render-settings-tab-table').click();
   await expect(page.locator('#slide-header-type')).toHaveValue('row-primary');
   await expect(page.locator('#slide-table-font-size')).toHaveValue('16');
-  await expect(page.locator('#slide-text-font-size')).toHaveValue('22');
   await expect(page.locator('#slide-apply-table-colors-to-text')).toBeChecked();
+  await page.locator('#render-settings-tab-typography').click();
+  await expect(page.locator('#slide-text-font-size')).toHaveValue('22');
   await expect(page.locator('#slide-line-height')).toHaveValue('1');
+  await page.locator('#render-settings-tab-appearance').click();
   await expect(page.locator('#appearance-width')).toHaveValue('50%');
   await expect(page.locator('#appearance-height')).toHaveValue('auto');
   await expect(page.locator('#render-settings-slide-section')).not.toHaveClass(/hidden/);

@@ -10,6 +10,8 @@ test('opens and closes render settings modal from available controls', async ({ 
 
   await openButton.click();
   await expect(modal).not.toHaveClass(/hidden/);
+  await expect(page.locator('#render-settings-tab-document')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#render-settings-panel-document')).toBeVisible();
 
   await page.locator('#sop-settings-close-icon').click();
   await expect(modal).toHaveClass(/hidden/);
@@ -35,19 +37,29 @@ test('toggles format-specific render settings when rich text format changes', as
   const slideSection = page.locator('#render-settings-slide-section');
   const sopHint = page.locator('#sop-top-heading-hint');
   const gmailHint = page.locator('#gmail-printable-hint');
+  const documentHint = page.locator('#render-settings-document-hint');
+  const tableHint = page.locator('#render-settings-table-hint');
 
   await expect(richTextFormat).toHaveValue('sop');
+  await expect(page.locator('#render-settings-panel-document')).toBeVisible();
+  await expect(page.locator('#render-settings-panel-appearance')).toBeHidden();
+
+  await page.locator('#render-settings-tab-appearance').click();
   await expect(appearance).toBeVisible();
   await expect(documentSection).not.toHaveClass(/hidden/);
   await expect(extraSection).not.toHaveClass(/hidden/);
   await expect(slideSection).toHaveClass(/hidden/);
+  await expect(documentHint).toHaveClass(/hidden/);
   await expect(sopHint).not.toHaveClass(/hidden/);
   await expect(gmailHint).toHaveClass(/hidden/);
 
   await richTextFormat.selectOption('plain');
 
   await expect(appearance).toBeVisible();
+  await page.locator('#render-settings-tab-table').click();
   await expect(tableSection).toBeHidden();
+  await expect(tableHint).toBeVisible();
+  await page.locator('#render-settings-tab-appearance').click();
   await expect(documentSection).not.toHaveClass(/hidden/);
   await expect(extraSection).not.toHaveClass(/hidden/);
   await expect(slideSection).toHaveClass(/hidden/);
@@ -55,9 +67,15 @@ test('toggles format-specific render settings when rich text format changes', as
   await expect(gmailHint).toHaveClass(/hidden/);
 
   await richTextFormat.selectOption('slide-16-9');
+  await page.locator('#render-settings-tab-table').click();
   await expect(tableSection).toBeVisible();
+  await expect(tableHint).toHaveClass(/hidden/);
 
+  await page.locator('#render-settings-tab-appearance').click();
   await expect(appearance).toBeVisible();
+  await expect(documentHint).toBeVisible();
+
+  await page.locator('#render-settings-tab-typography').click();
   await expect(documentSection).toHaveClass(/hidden/);
   await expect(extraSection).toHaveClass(/hidden/);
   await expect(slideSection).not.toHaveClass(/hidden/);
@@ -67,16 +85,16 @@ test('toggles format-specific render settings when rich text format changes', as
 
   await richTextFormat.selectOption('gmail-printable');
 
-  await expect(appearance).toBeVisible();
+  await expect(page.locator('#render-settings-panel-typography')).toBeVisible();
   await expect(documentSection).not.toHaveClass(/hidden/);
   await expect(extraSection).not.toHaveClass(/hidden/);
   await expect(slideSection).toHaveClass(/hidden/);
+  await expect(documentHint).toHaveClass(/hidden/);
   await expect(sopHint).toHaveClass(/hidden/);
   await expect(gmailHint).not.toHaveClass(/hidden/);
 
   await richTextFormat.selectOption('sop');
 
-  await expect(appearance).toBeVisible();
   await expect(documentSection).not.toHaveClass(/hidden/);
   await expect(extraSection).not.toHaveClass(/hidden/);
   await expect(slideSection).toHaveClass(/hidden/);
@@ -93,6 +111,7 @@ test('keeps rich text format selection after reload', async ({ page }) => {
 
   await page.reload();
   await page.locator('#sop-settings-btn').click();
+  await page.locator('#render-settings-tab-appearance').click();
 
   await expect(page.locator('#rich-text-format')).toHaveValue('plain');
   await expect(page.locator('#appearance-palette')).toBeVisible();
@@ -108,7 +127,7 @@ test('converts code block to table only when checkbox is enabled', async ({ page
 
   await page.locator('#sop-settings-btn').click();
   const codeBlockToTable = page.locator('#code-block-to-table');
-  await codeBlockToTable.uncheck();
+  await expect(codeBlockToTable).not.toBeChecked();
   await page.locator('#sop-settings-close-btn').click();
 
   await input.fill(codeBlockMarkdown);
@@ -122,6 +141,24 @@ test('converts code block to table only when checkbox is enabled', async ({ page
   await input.fill(codeBlockMarkdown);
   await expect(preview.locator('pre')).toHaveCount(0);
   await expect(preview.locator('table[data-code-block-table="true"]')).toHaveCount(1);
+
+  await page.locator('#sop-settings-btn').click();
+  await codeBlockToTable.uncheck();
+  await page.locator('#sop-settings-close-btn').click();
+  await expect(preview.locator('pre')).toHaveCount(1);
+  await expect(preview.locator('table[data-code-block-table="true"]')).toHaveCount(0);
+});
+
+test('keeps a manually selected code block conversion setting after reload', async ({ page }) => {
+  await page.goto('/');
+
+  await page.locator('#sop-settings-btn').click();
+  await page.locator('#code-block-to-table').check();
+  await page.locator('#sop-settings-close-btn').click();
+  await page.reload();
+  await page.locator('#sop-settings-btn').click();
+
+  await expect(page.locator('#code-block-to-table')).toBeChecked();
 });
 
 test('removes bold from headings by default and keeps it when disabled', async ({ page }) => {
@@ -170,6 +207,7 @@ test('applies paragraph line height from render settings', async ({ page }) => {
 
   await input.fill('# Title\n\nHello paragraph.\n\n- List item');
   await page.locator('#sop-settings-btn').click();
+  await page.locator('#render-settings-tab-typography').click();
 
   const lineHeightSelect = page.locator('#paragraph-line-height');
   await expect(lineHeightSelect).toHaveValue('1.5');
@@ -189,11 +227,13 @@ test('keeps paragraph line height selection after reload', async ({ page }) => {
   await page.goto('/');
 
   await page.locator('#sop-settings-btn').click();
+  await page.locator('#render-settings-tab-typography').click();
   await page.locator('#paragraph-line-height').selectOption('1');
   await page.locator('#sop-settings-close-btn').click();
 
   await page.reload();
   await page.locator('#sop-settings-btn').click();
+  await page.locator('#render-settings-tab-typography').click();
 
   await expect(page.locator('#paragraph-line-height')).toHaveValue('1');
   await expect(page.locator('#preview-area')).toHaveAttribute('style', /--preview-line-height:\s*1(?!\.)/);
@@ -207,6 +247,7 @@ test('applies preview font from render settings', async ({ page }) => {
 
   await input.fill('| A | B |\n| --- | --- |\n| 1 | 2 |');
   await page.locator('#sop-settings-btn').click();
+  await page.locator('#render-settings-tab-typography').click();
 
   const fontSelect = page.locator('#preview-font');
   await expect(fontSelect).toHaveValue('microsoft-jhenghei');
@@ -225,6 +266,7 @@ test('keeps preview font selection after reload', async ({ page }) => {
   await page.goto('/');
 
   await page.locator('#sop-settings-btn').click();
+  await page.locator('#render-settings-tab-typography').click();
   await page.locator('#preview-font').selectOption('noto-sans-tc');
   await page.locator('#sop-settings-close-btn').click();
 
@@ -234,10 +276,105 @@ test('keeps preview font selection after reload', async ({ page }) => {
 
   await page.reload();
   await page.locator('#sop-settings-btn').click();
+  await page.locator('#render-settings-tab-typography').click();
 
   await expect(page.locator('#preview-font')).toHaveValue('noto-sans-tc');
   await expect(page.locator('#preview-area')).toHaveAttribute('data-preview-font', 'noto-sans-tc');
   await expect(page.locator('#preview-area')).toHaveAttribute('style', /Noto Sans TC/);
+});
+
+test('resets each settings category independently and keeps the selected profile', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#sop-settings-btn').click();
+
+  const profile = page.locator('#rich-text-format');
+  const width = page.locator('#appearance-width');
+  const progression = page.locator('#smartart-progression');
+  const smartArtFontSize = page.locator('#smartart-font-size');
+
+  await page.locator('#top-heading-level').selectOption('4');
+  await page.locator('#code-block-to-table').check();
+  await page.locator('#render-settings-tab-appearance').click();
+  await width.fill('75%');
+  await page.locator('#render-settings-tab-document').click();
+  await page.locator('#document-reset').click();
+  await expect(page.locator('#top-heading-level')).toHaveValue('2');
+  await expect(page.locator('#code-block-to-table')).not.toBeChecked();
+  await expect(page.locator('#blank-line-after-tables')).toBeChecked();
+  await expect(page.locator('#remove-heading-bold')).toBeChecked();
+  await expect(profile).toHaveValue('sop');
+  await page.locator('#render-settings-tab-appearance').click();
+  await expect(width).toHaveValue('75%');
+
+  await page.locator('#render-settings-tab-smartart').click();
+  await progression.selectOption('uniform');
+  await smartArtFontSize.selectOption('20');
+  await page.locator('#smartart-reset').click();
+  await expect(progression).toHaveValue('light-to-dark');
+  await expect(smartArtFontSize).toHaveValue('');
+  await progression.selectOption('uniform');
+  await page.locator('#render-settings-tab-appearance').click();
+  await expect(width).toHaveValue('75%');
+  await page.locator('#appearance-reset').click();
+  await expect(width).toHaveValue('');
+  await page.locator('#render-settings-tab-smartart').click();
+  await expect(progression).toHaveValue('uniform');
+  await page.locator('#smartart-reset').click();
+  await expect(progression).toHaveValue('light-to-dark');
+
+  await page.locator('#render-settings-tab-typography').click();
+  await page.locator('#preview-font').selectOption('noto-sans-tc');
+  await page.locator('#paragraph-line-height').selectOption('1');
+  await page.locator('#typography-reset').click();
+  await expect(page.locator('#preview-font')).toHaveValue('microsoft-jhenghei');
+  await expect(page.locator('#paragraph-line-height')).toHaveValue('1.5');
+
+  await page.locator('#output-slide').click();
+  await profile.selectOption('slide-4-3');
+  await page.locator('#render-settings-tab-appearance').click();
+  await width.fill('50%');
+  await page.locator('#render-settings-tab-typography').click();
+  await page.locator('#slide-text-font-size').selectOption('24');
+  await page.locator('#slide-line-height').selectOption('1.5');
+  await page.locator('#typography-reset').click();
+  await expect(page.locator('#slide-text-font-size')).toHaveValue('20');
+  await expect(page.locator('#slide-line-height')).toHaveValue('1.15');
+
+  await page.locator('#render-settings-tab-table').click();
+  await page.locator('#slide-header-type').selectOption('row-primary');
+  await page.locator('#slide-table-font-size').selectOption('24');
+  await page.locator('#slide-apply-table-colors-to-text').check();
+  await page.locator('#table-reset').click();
+  await expect(page.locator('#slide-header-type')).toHaveValue('both-primary');
+  await expect(page.locator('#slide-table-font-size')).toHaveValue('18');
+  await expect(page.locator('#slide-apply-table-colors-to-text')).not.toBeChecked();
+  await expect(profile).toHaveValue('slide-4-3');
+  await expect(page.locator('#output-slide')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#render-settings-tab-appearance').click();
+  await expect(width).toHaveValue('50%');
+});
+
+test('render settings tabs support arrow keys and fit a narrow viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 640 });
+  await page.goto('/');
+  await page.locator('#sop-settings-btn').click();
+
+  const documentTab = page.locator('#render-settings-tab-document');
+  const appearanceTab = page.locator('#render-settings-tab-appearance');
+  await expect(documentTab).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(appearanceTab).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#render-settings-panel-appearance')).toBeVisible();
+  await page.keyboard.press('End');
+  await expect(page.locator('#render-settings-tab-table')).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Home');
+  await expect(documentTab).toHaveAttribute('aria-selected', 'true');
+
+  const overflow = await page.locator('.render-settings-modal').evaluate(element => ({
+    clientWidth: element.clientWidth,
+    scrollWidth: element.scrollWidth
+  }));
+  expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth + 1);
 });
 
 test('applies keep-with-next styles on headings', async ({ page }) => {

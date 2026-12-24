@@ -23,6 +23,7 @@ import { createEditorSync } from "./modules/editor/preview-sync.js";
 import { bindEditorActions } from "./modules/editor/actions.js";
 import { bindMarkdownFileDrop } from "./modules/editor/drag-drop.js";
 import { bindSopSettingsModal } from "./modules/editor/sop-settings-modal.js";
+import { bindRenderSettingsTabs } from "./modules/editor/render-settings-tabs.js";
 import { loadPasteCleanOptions } from "./modules/editor/paste-clean-settings.js";
 
 
@@ -81,14 +82,18 @@ const {
 });
 
 const getAppearance = bindAppearance(t, updateEditorPreview);
+const resetRenderSettingsTabs = bindRenderSettingsTabs(sopSettingsModal);
 
 bindSopSettingsModal({
     modal: sopSettingsModal,
     openBtn: sopSettingsBtn,
     closeBtn: sopSettingsCloseBtn,
     closeIconBtn: sopSettingsCloseIconBtn,
-    onOpen: () => document.getElementById("output-settings-modal-slot")
-        .append(document.getElementById("output-settings-controls")),
+    onOpen: () => {
+        document.getElementById("output-settings-modal-slot")
+            .append(document.getElementById("output-settings-controls"));
+        resetRenderSettingsTabs();
+    },
     onClose: () => {
         document.getElementById("output-settings-toolbar").append(document.getElementById("output-settings-controls"));
         sopSettingsBtn.focus();

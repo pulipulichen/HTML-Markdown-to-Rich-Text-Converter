@@ -21,6 +21,7 @@ test('diagram profile settings persist and explicit Markdown width overrides pro
  await page.locator('#output-slide').click();
  await page.locator('#markdown-input').fill('::: smartart\n- One\n- Two\n:::');
  await page.locator('#sop-settings-btn').click();
+ await page.locator('#render-settings-tab-appearance').click();
  await page.locator('#appearance-width').fill('50%');
  await page.locator('#appearance-width').press('Tab');
  await page.locator('#appearance-height').fill('70%');
@@ -28,6 +29,7 @@ test('diagram profile settings persist and explicit Markdown width overrides pro
  await page.locator('#sop-settings-close-btn').click();
  await page.reload();
  await page.locator('#sop-settings-btn').click();
+ await page.locator('#render-settings-tab-appearance').click();
  await expect(page.locator('#appearance-width')).toHaveValue('50%');
  await expect(page.locator('#appearance-height')).toHaveValue('70%');
 });
@@ -54,6 +56,7 @@ test('diagram defaults update live, reset, and yield to directive options', asyn
   const green = [217, 234, 211, 255];
   await expect.poll(cardFill).toEqual(gray);
   await page.locator('#sop-settings-btn').click();
+  await page.locator('#render-settings-tab-appearance').click();
   await expect(page.locator('#sop-settings-modal #rich-text-format')).toHaveValue('slide-4-3');
   await page.locator('#appearance-palette').selectOption('green');
   await expect.poll(cardFill).toEqual(green);
@@ -82,6 +85,7 @@ test('diagram settings, demo picker and download fit a narrow viewport', async (
   await page.locator('#sop-settings-btn').click();
   await page.locator('#output-slide').click();
   await page.locator('#rich-text-format').selectOption('slide-4-3');
+  await page.locator('#render-settings-tab-appearance').click();
   await expect(page.locator('#appearance-width')).toBeVisible();
   await page.locator('#sop-settings-close-btn').click();
   await page.locator('#load-default-markdown-btn').click();
@@ -113,6 +117,7 @@ test('Doc table rows and clipboard keep natural height regardless of saved Slide
 
   await page.locator('#output-slide').click();
   await page.locator('#sop-settings-btn').click();
+  await page.locator('#render-settings-tab-appearance').click();
   await page.locator('#appearance-height').fill('100%');
   await page.locator('#appearance-height').press('Tab');
   await page.locator('#sop-settings-close-btn').click();

@@ -87,6 +87,8 @@ flowchart TD
 
 localStorage 保存 `markdown_content`、`rich_text_format`、`output_profile_doc`、`output_profile_slide`、`render_appearance` 及原有文字排版設定。Doc/Slide 各自保留最近 Profile，兩者共用外觀。工具列和設定視窗依開啟狀態移動同一組 Doc/Slide 與 Profile 控制項。
 
+Render Settings 以 Document、Appearance、Typography、SmartArt、Table 分頁呈現，開啟時先顯示 Document。每個分類的重設只更新該分類管理的設定，不變更 Doc/Slide 模式或 Profile。程式碼區塊轉單格表格的初始預設為關閉；已儲存的使用者選擇仍優先載入。Appearance 的色盤及尺寸是表格與圖形共用設定，SmartArt 色階與字級則可獨立重設。
+
 `render_appearance` 建立後即為執行時唯一外觀來源。第一次載入按欄位遷移，優先沿用有別於舊預設的 SmartArt 值，其次沿用表格值，最後才沿用已儲存的 SmartArt 預設值。舊表格半寬換算為 450/960（46.875%）。有衝突時設定視窗會提示，舊 key 保留供查閱。重設會儲存全新的預設狀態。
 
 切換模式或 Profile 原則上不改寫 Markdown。Gmail Printable 來源轉換屬於明確選擇該格式或貼上時的特殊操作，不是一般切換的副作用。

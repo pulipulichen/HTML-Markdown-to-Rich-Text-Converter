@@ -17,6 +17,7 @@ test('applies selected table style to preview table', async ({ page }) => {
   await expect(previewTable).toHaveAttribute('bordercolor', '#D9D9D9');
 
   await page.locator('#sop-settings-btn').click();
+  await page.locator('#render-settings-tab-appearance').click();
   await page.locator('#appearance-palette').selectOption('blue');
   await page.locator('#sop-settings-close-btn').click();
 
@@ -34,6 +35,7 @@ test('persists selected table style after reload', async ({ page }) => {
   const previewTable = page.locator('#preview-area table').first();
 
   await page.locator('#sop-settings-btn').click();
+  await page.locator('#render-settings-tab-appearance').click();
   await page.locator('#appearance-palette').selectOption('yellow');
   await page.locator('#sop-settings-close-btn').click();
 
@@ -45,6 +47,7 @@ test('persists selected table style after reload', async ({ page }) => {
   await input.fill(TABLE_MARKDOWN);
 
   await page.locator('#sop-settings-btn').click();
+  await page.locator('#render-settings-tab-appearance').click();
   await expect(page.locator('#appearance-palette')).toHaveValue('yellow');
   await page.locator('#sop-settings-close-btn').click();
 

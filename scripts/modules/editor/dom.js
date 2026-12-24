@@ -46,6 +46,11 @@ export function getEditorElements() {
     const renderSettingsSlideSection = document.getElementById("render-settings-slide-section");
     const sopTopHeadingHint = document.getElementById("sop-top-heading-hint");
     const gmailPrintableHint = document.getElementById("gmail-printable-hint");
+    const renderSettingsDocumentHint = document.getElementById("render-settings-document-hint");
+    const renderSettingsTableHint = document.getElementById("render-settings-table-hint");
+    const documentResetBtn = document.getElementById("document-reset");
+    const typographyResetBtn = document.getElementById("typography-reset");
+    const tableResetBtn = document.getElementById("table-reset");
     const markdownDropOverlay = document.getElementById("markdown-drop-overlay");
 
     return {
@@ -82,6 +87,9 @@ export function getEditorElements() {
         sopSettingsModal,
         sopSettingsCloseBtn,
         sopSettingsCloseIconBtn,
+        documentResetBtn,
+        typographyResetBtn,
+        tableResetBtn,
         markdownDropOverlay,
         renderSettingsElements: {
             tableSection: renderSettingsTableSection,
@@ -89,7 +97,9 @@ export function getEditorElements() {
             extraSection: renderSettingsExtraSection,
             slideSection: renderSettingsSlideSection,
             sopTopHeadingHint,
-            gmailPrintableHint
+            gmailPrintableHint,
+            documentModeHint: renderSettingsDocumentHint,
+            tableModeHint: renderSettingsTableHint
         }
     };
 }
