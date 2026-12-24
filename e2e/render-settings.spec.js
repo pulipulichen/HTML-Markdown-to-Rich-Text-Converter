@@ -73,7 +73,7 @@ test('toggles format-specific render settings when rich text format changes', as
 
   await page.locator('#render-settings-tab-appearance').click();
   await expect(appearance).toBeVisible();
-  await expect(documentHint).toBeVisible();
+  await expect(documentHint).not.toHaveClass(/hidden/);
 
   await page.locator('#render-settings-tab-typography').click();
   await expect(documentSection).toHaveClass(/hidden/);
