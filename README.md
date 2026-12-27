@@ -56,7 +56,7 @@ The palette uses [Google Slides shades](https://kierandixon.com/google-sheets-co
 - Tailwind CSS
 
 ### Output profiles
-In Doc mode, **Structure only** preserves the original Markdown heading levels, paragraphs, lists, links, tables and images. It removes source fonts, colors, bold/italic emphasis and table colors from the copied HTML, while retaining merged cells, link destinations and image alt text. Tables are an exception: they use 100% width and black outer and cell borders. The preview illustrates the structure; it cannot show the destination document's styles.
+In Doc mode, **Structure only** preserves the original Markdown heading levels, paragraphs, lists, links, tables and images. It removes source fonts, colors and table colors from the copied HTML while preserving semantic bold, italic, strikethrough and hyperlinks, as well as merged cells, link destinations and image alt text. Tables are an exception: they use 100% width and black outer and cell borders. The preview illustrates the structure; it cannot show the destination document's styles.
 
 Paste normally into Google Docs. Docs may still add formatting to pasted headings and paragraphs: select the newly pasted content and press `Ctrl+\` (or `⌘+\` on Mac) to clear direct formatting and use the document's paragraph styles. This also removes bold/italic emphasis; table borders, column widths and image sizes may require manual adjustment. Results can vary across editors and image sources.
 
