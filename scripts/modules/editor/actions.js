@@ -34,7 +34,7 @@ import {
 } from "./settings.js?v=20261228-structure";
 import { applyGmailPrintableSourceConversion, pasteRichTextAsMarkdown } from "./paste.js";
 import { bindDrawioImport } from "./drawio-import.js";
-import { bindDemoPicker } from "./demo-picker.js?v=20261228-structure";
+import { bindDemoPicker } from "./demo-picker.js?v=20261228-table";
 import { downloadSmartArtPptx } from "../../export/smartart-pptx.js";
 import {
     getPasteCleanOptions,

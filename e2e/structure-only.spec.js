@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 
-test('structure-only copies document structure without presentation styles', async ({ page }) => {
+test('structure-only copies structure with full-width black table borders', async ({ page }) => {
   await page.goto('/');
   const input = page.locator('#markdown-input');
   const markdown = [
@@ -56,7 +56,18 @@ test('structure-only copies document structure without presentation styles', asy
       listItems: [...doc.querySelectorAll('li')].map(node => node.textContent),
       tableRows: [...doc.querySelectorAll('table')].map(table => table.rows.length),
       mergedCell: doc.querySelector('td[colspan="2"]')?.textContent,
-      presentationAttributes: doc.querySelectorAll('[style], [class], [width], [height], [align], [bgcolor]').length,
+      tableDefaults: [...doc.querySelectorAll('table')].map(table => ({
+        width: table.style.width,
+        widthAttribute: table.getAttribute('width'),
+        collapse: table.style.borderCollapse,
+        border: table.style.border
+      })),
+      cellBorders: [...doc.querySelectorAll('th, td')].map(cell => cell.style.border),
+      tableSourceStyles: [...doc.querySelectorAll('table, th, td')].filter(node =>
+        node.style.backgroundColor || node.style.color || node.hasAttribute('bgcolor') ||
+        node.hasAttribute('height') || node.hasAttribute('align')).length,
+      presentationAttributes: [...doc.querySelectorAll('[style], [class], [width], [height], [align], [bgcolor]')]
+        .filter(node => !node.matches('table, th, td')).length,
       presentationTags: doc.querySelectorAll('strong, b, em, i, span, font').length,
       bodyText: doc.body.textContent
     };
@@ -67,6 +78,11 @@ test('structure-only copies document structure without presentation styles', asy
   expect(result.listItems).toEqual(['First item', 'Second item']);
   expect(result.tableRows).toEqual([2, 1]);
   expect(result.mergedCell).toBe('Merged');
+  expect(result.tableDefaults).toEqual(Array(2).fill({
+    width: '100%', widthAttribute: '100%', collapse: 'collapse', border: '1px solid rgb(0, 0, 0)'
+  }));
+  expect(result.cellBorders).toEqual(Array(5).fill('1px solid rgb(0, 0, 0)'));
+  expect(result.tableSourceStyles).toBe(0);
   expect(result.presentationAttributes).toBe(0);
   expect(result.presentationTags).toBe(0);
   expect(result.bodyText).toContain('Paragraph with bold, italic and a link.');

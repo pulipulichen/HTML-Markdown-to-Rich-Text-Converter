@@ -43,6 +43,16 @@ function buildStructureOnlyClipboardHtml(previewArea) {
         });
     });
 
+    // Tables are the one presentation exception: full width and black grid
+    // lines make them usable when pasted into Google Docs and other editors.
+    clone.querySelectorAll("table").forEach(table => {
+        table.setAttribute("width", "100%");
+        table.setAttribute("style", "width:100%; border-collapse:collapse; border:1px solid #000;");
+    });
+    clone.querySelectorAll("th, td").forEach(cell => {
+        cell.setAttribute("style", "border:1px solid #000;");
+    });
+
     return clone.innerHTML;
 }
 
