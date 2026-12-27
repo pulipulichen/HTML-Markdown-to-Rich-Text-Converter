@@ -117,6 +117,8 @@ export const EN_TRANSLATIONS = {
         richTextFormat: "Copy Rich Text Format",
         richTextFormatSop: "SOP Manual",
         richTextFormatPlain: "Plain",
+        richTextFormatStructureOnly: "Structure only",
+        structureOnlyHint: "Preserves original heading levels. In Google Docs, select the pasted content and press Ctrl+\\ (⌘+\\ on Mac) to apply document styles. Table borders and widths may need adjustment.",
         profile: "Profile",
         outputMode: "Output mode",
         outputDoc: "Doc",

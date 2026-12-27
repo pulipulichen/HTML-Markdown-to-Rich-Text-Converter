@@ -280,6 +280,10 @@ export function updateRichTextFormatUI(richTextFormatSelect, renderSettingsEleme
     const format = richTextFormatSelect.value;
     const isSopFormat = format === "sop";
     const isSlideFormat = OutputProfiles.isSlide(format);
+    const isStructureOnly = format === "structure-only";
+    document.getElementById("structure-only-hint")?.classList.toggle("hidden", !isStructureOnly);
+    const topHeadingLevel = document.getElementById("top-heading-level");
+    if (topHeadingLevel) topHeadingLevel.disabled = isStructureOnly;
     const mode = isSlideFormat ? "slide" : "doc";
     for (const option of richTextFormatSelect.options) {
         option.hidden = OutputProfiles.profiles[option.value]?.mode !== mode;

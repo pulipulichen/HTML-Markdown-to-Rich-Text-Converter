@@ -252,7 +252,7 @@ export function bindEditorActions({ elements, t, updateEditorPreview, getSmartAr
     copyBtn.addEventListener("click", () => {
         if (markdownInput.value.trim() === "") return;
 
-        if (copyRichText(previewArea)) {
+        if (copyRichText(previewArea, richTextFormatSelect.value)) {
             showEditorToast(t("toast.richCopiedSuccess"));
         } else {
             showEditorToast(t("toast.copyFailed"));

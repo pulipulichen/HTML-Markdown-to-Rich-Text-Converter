@@ -81,6 +81,7 @@
 }
 #preview-area table[data-code-block-table="true"] tr:nth-child(2n) { background-color: #f3f4f6; }
 #preview-area tr:nth-child(2n) { background-color: #f6f8fa; }
+#preview-area[data-output-profile="structure-only"] tr:nth-child(2n) { background-color: transparent; }
 #preview-area a { color: #0366d6; text-decoration: none; }
 #preview-area a:hover { text-decoration: underline; }
 

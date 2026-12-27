@@ -38,6 +38,8 @@ function updatePreview(
     slideTableOptions = DEFAULT_SLIDE_TABLE_OPTIONS
 ) {
     const isSlideFormat = OutputProfiles.isSlide(richTextFormat);
+    const isStructureOnly = richTextFormat === "structure-only";
+    previewArea.dataset.outputProfile = richTextFormat;
     let rawValue = markdownInput.value;
     rawValue = filterMarkdown(rawValue);
 
@@ -53,7 +55,7 @@ function updatePreview(
     convertTableCellBrBulletsToLists(previewArea);
     normalizeTableStructure(previewArea);
 
-    if (!isSlideFormat) {
+    if (!isSlideFormat && !isStructureOnly) {
         normalizeHeadingLevels(previewArea, topHeadingLevel);
     }
 
@@ -66,21 +68,23 @@ function updatePreview(
     }
 
     applyRichTextFormat(previewArea, richTextFormat, slideTableOptions);
-    applyParagraphLineHeightStyles(
-        previewArea,
-        isSlideFormat ? (slideTableOptions?.lineHeight || DEFAULT_SLIDE_LINE_HEIGHT) : paragraphLineHeight
-    );
+    if (!isStructureOnly) {
+        applyParagraphLineHeightStyles(
+            previewArea,
+            isSlideFormat ? (slideTableOptions?.lineHeight || DEFAULT_SLIDE_LINE_HEIGHT) : paragraphLineHeight
+        );
+    }
 
     if (isSlideFormat) {
         applySlideTextStyles(previewArea, slideTableOptions);
     } else {
         resetSlideTextStyles(previewArea);
-        if (slideTableOptions?.applyTableColorsToText) {
+        if (!isStructureOnly && slideTableOptions?.applyTableColorsToText) {
             applyPaletteToText(previewArea);
         }
     }
 
-    applyHeadingKeepWithNextStyles(previewArea);
+    if (!isStructureOnly) applyHeadingKeepWithNextStyles(previewArea);
 
     if (blankLineAfterTables) {
         ensureTrailingBreakAfterTables(previewArea);
@@ -226,6 +230,7 @@ function normalizeTopHeadingLevel(level) {
 }
 
 function applyRichTextFormat(container, richTextFormat, slideTableOptions = DEFAULT_SLIDE_TABLE_OPTIONS) {
+    if (richTextFormat === "structure-only") return;
     if (OutputProfiles.isSlide(richTextFormat)) {
         applySlideTableStyles(container, slideTableOptions);
         return;

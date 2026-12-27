@@ -117,6 +117,8 @@ export const ZH_TW_TRANSLATIONS = {
         richTextFormat: "複製富文本格式",
         richTextFormatSop: "SOP手冊格式",
         richTextFormatPlain: "無格式",
+        richTextFormatStructureOnly: "只保留結構",
+        structureOnlyHint: "保留原始標題層級。貼到 Google 文件後，選取剛貼上的內容，按 Ctrl+\\（Mac：⌘+\\）套用文件樣式；表格框線與欄寬可能需要調整。",
         profile: "輸出設定",
         outputMode: "輸出模式",
         outputDoc: "文件",

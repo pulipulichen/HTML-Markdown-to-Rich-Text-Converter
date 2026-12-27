@@ -7,7 +7,8 @@ const OutputProfiles = (() => {
         figureWidth: 1, figureHeight: undefined
     });
     const profiles = Object.freeze({
-        sop: { mode: "doc" }, plain: { mode: "doc" }, "gmail-printable": { mode: "doc" },
+        sop: { mode: "doc" }, plain: { mode: "doc" }, "structure-only": { mode: "doc" },
+        "gmail-printable": { mode: "doc" },
         "slide-16-9": make("16:9", 5.625), "slide-4-3": make("4:3", 7.5)
     });
     return Object.freeze({

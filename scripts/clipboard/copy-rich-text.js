@@ -11,7 +11,43 @@ function stripKeepWithNextStyles(styleValue) {
         .trim();
 }
 
-function buildRichTextClipboardHtml(previewArea) {
+function buildStructureOnlyClipboardHtml(previewArea) {
+    const clone = previewArea.cloneNode(true);
+    clone.querySelectorAll(".smartart-figure > .smartart-source").forEach(source => {
+        source.parentElement.replaceWith(...source.childNodes);
+    });
+
+    // A checklist's checked state is content, even when its visual styling is removed.
+    clone.querySelectorAll('input[type="checkbox"]').forEach(input => {
+        input.replaceWith(document.createTextNode(input.checked ? "☑ " : "☐ "));
+    });
+    clone.querySelectorAll("script, style, iframe, object, embed, link, meta, input").forEach(node => node.remove());
+    clone.querySelectorAll("b, strong, i, em, u, s, strike, del, ins, mark, font, small, big, sub, sup, span").forEach(node => {
+        node.replaceWith(...node.childNodes);
+    });
+
+    // Keep only attributes needed for document structure; remove CSS and HTML
+    // presentation attributes such as font, color, alignment and dimensions.
+    const allowedAttributes = {
+        A: ["href", "title"],
+        IMG: ["src", "alt", "title"],
+        TD: ["colspan", "rowspan"], TH: ["colspan", "rowspan", "scope"],
+        OL: ["start", "reversed"], LI: ["value"]
+    };
+    clone.querySelectorAll("*").forEach(node => {
+        if (node.tagName === "IMG" && node.hasAttribute("src")) node.setAttribute("src", node.src);
+        if (node.tagName === "A" && node.hasAttribute("href")) node.setAttribute("href", node.href);
+        const allowed = allowedAttributes[node.tagName] || [];
+        Array.from(node.attributes).forEach(attribute => {
+            if (!allowed.includes(attribute.name.toLowerCase())) node.removeAttribute(attribute.name);
+        });
+    });
+
+    return clone.innerHTML;
+}
+
+function buildRichTextClipboardHtml(previewArea, format = previewArea.dataset.outputProfile) {
+    if (format === "structure-only") return buildStructureOnlyClipboardHtml(previewArea);
     const clone = previewArea.cloneNode(true);
     clone.querySelectorAll(".smartart-figure > .smartart-source").forEach(source => {
         source.parentElement.replaceWith(...source.childNodes);
@@ -32,8 +68,8 @@ function buildRichTextClipboardHtml(previewArea) {
     return clone.outerHTML.replace(/\sdata-copy-style="([^"]*)"/g, ' style="$1"');
 }
 
-function copyRichText(previewArea) {
-    const html = buildRichTextClipboardHtml(previewArea);
+function copyRichText(previewArea, format = previewArea.dataset.outputProfile) {
+    const html = buildRichTextClipboardHtml(previewArea, format);
     const plain = previewArea.innerText;
 
     const onCopy = event => {
