@@ -22,7 +22,7 @@ function buildStructureOnlyClipboardHtml(previewArea) {
         input.replaceWith(document.createTextNode(input.checked ? "☑ " : "☐ "));
     });
     clone.querySelectorAll("script, style, iframe, object, embed, link, meta, input").forEach(node => node.remove());
-    clone.querySelectorAll("b, strong, i, em, u, s, strike, del, ins, mark, font, small, big, sub, sup, span").forEach(node => {
+    // Preserve semantic inline emphasis while removing presentation-only wrappers.\n    clone.querySelectorAll("u, ins, mark, font, small, big, sub, sup, span").forEach(node => {
         node.replaceWith(...node.childNodes);
     });
 
