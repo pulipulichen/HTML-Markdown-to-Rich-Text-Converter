@@ -1,4 +1,4 @@
-import { MARKDOWN_CONTENT_KEY } from "./settings.js";
+import { MARKDOWN_CONTENT_KEY } from "./settings.js?v=20261228-structure";
 
 export function bindMarkdownFileDrop({ markdownInput, markdownDropOverlay, t, updateEditorPreview, showEditorToast }) {
     const overlayController = createOverlayController(markdownDropOverlay);

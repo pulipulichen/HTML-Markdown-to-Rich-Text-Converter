@@ -1,5 +1,5 @@
 import { MARKDOWN_DEMOS } from "./demo-markdown.js";
-import { onLanguageChange } from "../i18n.js";
+import { onLanguageChange } from "../i18n.js?v=20261228-structure";
 
 export function bindDemoPicker(openButton, t, load) {
     const dialog = document.getElementById("demo-dialog");

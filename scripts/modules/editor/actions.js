@@ -31,10 +31,10 @@ import {
     normalizeSlideLineHeight,
     normalizeSlideFontSize,
     normalizeSlideHeaderType
-} from "./settings.js";
+} from "./settings.js?v=20261228-structure";
 import { applyGmailPrintableSourceConversion, pasteRichTextAsMarkdown } from "./paste.js";
 import { bindDrawioImport } from "./drawio-import.js";
-import { bindDemoPicker } from "./demo-picker.js";
+import { bindDemoPicker } from "./demo-picker.js?v=20261228-structure";
 import { downloadSmartArtPptx } from "../../export/smartart-pptx.js";
 import {
     getPasteCleanOptions,
