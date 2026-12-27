@@ -8,7 +8,7 @@ test('structure-only copies structure with full-width black table borders', asyn
     '',
     '## Second heading',
     '',
-    'Paragraph with **bold**, *italic* and [a link](https://example.com/).',
+    'Paragraph with **bold**, *italic*, ~~strikethrough~~ and [a link](https://example.com/).',
     '',
     '- First item',
     '- Second item',
@@ -68,7 +68,7 @@ test('structure-only copies structure with full-width black table borders', asyn
         node.hasAttribute('height') || node.hasAttribute('align')).length,
       presentationAttributes: [...doc.querySelectorAll('[style], [class], [width], [height], [align], [bgcolor]')]
         .filter(node => !node.matches('table, th, td')).length,
-      presentationTags: doc.querySelectorAll('strong, b, em, i, span, font').length,
+      semanticFormatting: {\n        bold: doc.querySelectorAll('strong, b').length,\n        italic: doc.querySelectorAll('em, i').length,\n        strikethrough: doc.querySelectorAll('del, s, strike').length\n      },\n      presentationTags: doc.querySelectorAll('u, ins, mark, span, font, small, big, sub, sup').length,
       bodyText: doc.body.textContent
     };
   });
@@ -84,8 +84,8 @@ test('structure-only copies structure with full-width black table borders', asyn
   expect(result.cellBorders).toEqual(Array(5).fill('1px solid rgb(0, 0, 0)'));
   expect(result.tableSourceStyles).toBe(0);
   expect(result.presentationAttributes).toBe(0);
-  expect(result.presentationTags).toBe(0);
-  expect(result.bodyText).toContain('Paragraph with bold, italic and a link.');
+  expect(result.semanticFormatting).toEqual({ bold: 1, italic: 1, strikethrough: 1 });\n  expect(result.presentationTags).toBe(0);
+  expect(result.bodyText).toContain('Paragraph with bold, italic, strikethrough and a link.');
   expect(result.text).toContain('First heading');
 });
 
