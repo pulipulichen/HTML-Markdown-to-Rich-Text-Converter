@@ -11,6 +11,26 @@ function stripKeepWithNextStyles(styleValue) {
         .trim();
 }
 
+function getStructureInlineStyles(node) {
+    const style = node.style;
+    const weight = String(style?.fontWeight || "").toLowerCase().trim();
+    const fontStyle = String(style?.fontStyle || "").toLowerCase().trim();
+    const decoration = `${style?.textDecorationLine || ""} ${style?.textDecoration || ""}`.toLowerCase();
+    return {
+        bold: weight === "bold" || weight === "bolder" || (Number(weight) >= 600),
+        italic: fontStyle === "italic" || fontStyle.startsWith("oblique"),
+        // Google Docs does not reliably interpret a bare <del>, so add the
+        // equivalent text decoration even when no inline CSS was supplied.
+        strike: node.tagName === "DEL" || /\bline-through\b/.test(decoration)
+    };
+}
+
+function applyStructureInlineStyles(node, styles) {
+    if (styles.bold) node.style.fontWeight = "bold";
+    if (styles.italic) node.style.fontStyle = "italic";
+    if (styles.strike) node.style.textDecoration = "line-through";
+}
+
 function buildStructureOnlyClipboardHtml(previewArea) {
     const clone = previewArea.cloneNode(true);
     clone.querySelectorAll(".smartart-figure > .smartart-source").forEach(source => {
@@ -22,12 +42,20 @@ function buildStructureOnlyClipboardHtml(previewArea) {
         input.replaceWith(document.createTextNode(input.checked ? "☑ " : "☐ "));
     });
     clone.querySelectorAll("script, style, iframe, object, embed, link, meta, input").forEach(node => node.remove());
-    // Preserve semantic inline emphasis while removing presentation-only wrappers.\n    clone.querySelectorAll("u, ins, mark, font, small, big, sub, sup, span").forEach(node => {
-        node.replaceWith(...node.childNodes);
+    clone.querySelectorAll("u, ins, mark, font, small, big, sub, sup, span").forEach(node => {
+        const styles = getStructureInlineStyles(node);
+        if (!styles.bold && !styles.italic && !styles.strike) {
+            node.replaceWith(...node.childNodes);
+            return;
+        }
+        const replacement = document.createElement("span");
+        applyStructureInlineStyles(replacement, styles);
+        replacement.append(...node.childNodes);
+        node.replaceWith(replacement);
     });
 
-    // Keep only attributes needed for document structure; remove CSS and HTML
-    // presentation attributes such as font, color, alignment and dimensions.
+    // Keep document structure and meaningful emphasis while removing source
+    // fonts, colors, alignment, dimensions and other presentation attributes.
     const allowedAttributes = {
         A: ["href", "title"],
         IMG: ["src", "alt", "title"],
@@ -35,22 +63,26 @@ function buildStructureOnlyClipboardHtml(previewArea) {
         OL: ["start", "reversed"], LI: ["value"]
     };
     clone.querySelectorAll("*").forEach(node => {
+        const styles = getStructureInlineStyles(node);
         if (node.tagName === "IMG" && node.hasAttribute("src")) node.setAttribute("src", node.src);
         if (node.tagName === "A" && node.hasAttribute("href")) node.setAttribute("href", node.href);
         const allowed = allowedAttributes[node.tagName] || [];
         Array.from(node.attributes).forEach(attribute => {
             if (!allowed.includes(attribute.name.toLowerCase())) node.removeAttribute(attribute.name);
         });
+        applyStructureInlineStyles(node, styles);
     });
 
     // Tables are the one presentation exception: full width and black grid
     // lines make them usable when pasted into Google Docs and other editors.
     clone.querySelectorAll("table").forEach(table => {
         table.setAttribute("width", "100%");
-        table.setAttribute("style", "width:100%; border-collapse:collapse; border:1px solid #000;");
+        table.style.width = "100%";
+        table.style.borderCollapse = "collapse";
+        table.style.border = "1px solid #000";
     });
     clone.querySelectorAll("th, td").forEach(cell => {
-        cell.setAttribute("style", "border:1px solid #000;");
+        cell.style.border = "1px solid #000";
     });
 
     return clone.innerHTML;

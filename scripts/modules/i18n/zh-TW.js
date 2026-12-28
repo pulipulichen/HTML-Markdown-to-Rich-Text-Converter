@@ -118,7 +118,7 @@ export const ZH_TW_TRANSLATIONS = {
         richTextFormatSop: "SOP手冊格式",
         richTextFormatPlain: "無格式",
         richTextFormatStructureOnly: "只保留結構",
-        structureOnlyHint: "保留原始標題層級；表格預設全寬並有黑色框線。貼到 Google 文件後，選取剛貼上的內容，按 Ctrl+\\（Mac：⌘+\\）套用文件樣式。",
+        structureOnlyHint: "保留標題層級、粗體、斜體、連結與刪除線；表格預設全寬黑框。請正常貼上：Google 文件的清除格式也會移除文字強調。",
         profile: "輸出設定",
         outputMode: "輸出模式",
         outputDoc: "文件",

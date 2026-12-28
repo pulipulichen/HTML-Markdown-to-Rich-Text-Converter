@@ -284,6 +284,8 @@ export function updateRichTextFormatUI(richTextFormatSelect, renderSettingsEleme
     document.getElementById("structure-only-hint")?.classList.toggle("hidden", !isStructureOnly);
     const topHeadingLevel = document.getElementById("top-heading-level");
     if (topHeadingLevel) topHeadingLevel.disabled = isStructureOnly;
+    const removeHeadingBold = document.getElementById("remove-heading-bold");
+    if (removeHeadingBold) removeHeadingBold.disabled = isStructureOnly;
     const mode = isSlideFormat ? "slide" : "doc";
     for (const option of richTextFormatSelect.options) {
         option.hidden = OutputProfiles.profiles[option.value]?.mode !== mode;

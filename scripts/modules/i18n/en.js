@@ -118,7 +118,7 @@ export const EN_TRANSLATIONS = {
         richTextFormatSop: "SOP Manual",
         richTextFormatPlain: "Plain",
         richTextFormatStructureOnly: "Structure only",
-        structureOnlyHint: "Preserves original heading levels; tables default to full width with black borders. In Google Docs, select the pasted content and press Ctrl+\\ (⌘+\\ on Mac) to apply document styles.",
+        structureOnlyHint: "Preserves heading levels, bold, italic, links and strikethrough; tables use full width and black borders. Paste normally: clearing formatting in Google Docs also removes emphasis.",
         profile: "Profile",
         outputMode: "Output mode",
         outputDoc: "Doc",

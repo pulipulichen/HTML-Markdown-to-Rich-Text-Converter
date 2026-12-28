@@ -59,7 +59,7 @@ function updatePreview(
         normalizeHeadingLevels(previewArea, topHeadingLevel);
     }
 
-    if (removeHeadingBold) {
+    if (removeHeadingBold && !isStructureOnly) {
         removeBoldFormattingFromHeadings(previewArea);
     }
 

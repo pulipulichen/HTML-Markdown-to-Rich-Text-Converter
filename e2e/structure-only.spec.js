@@ -4,11 +4,13 @@ test('structure-only copies structure with full-width black table borders', asyn
   await page.goto('/');
   const input = page.locator('#markdown-input');
   const markdown = [
-    '# First heading',
+    '# First **heading**',
     '',
     '## Second heading',
     '',
-    'Paragraph with **bold**, *italic*, ~~strikethrough~~ and [a link](https://example.com/).',
+    'Paragraph with **bold**, *italic*, ~~struck~~ and [a **link**](https://example.com/).',
+    '',
+    '<s>old</s> <strike>legacy</strike>',
     '',
     '- First item',
     '- Second item',
@@ -19,7 +21,7 @@ test('structure-only copies structure with full-width black table borders', asyn
     '',
     '![An image](https://example.com/image.png)',
     '',
-    '<table style="color:red" width="80%"><tr><td colspan="2" style="background:blue"><span style="font-size:30px">Merged</span></td></tr></table>'
+    '<table style="color:red" width="80%"><tr><td colspan="2" style="background:blue;font-weight:700"><span style="font-size:30px;color:red;font-style:italic;text-decoration:line-through">Merged</span></td></tr></table>'
   ].join('\n');
   await input.fill(markdown);
   await page.locator('#rich-text-format').selectOption('structure-only');
@@ -29,6 +31,8 @@ test('structure-only copies structure with full-width black table borders', asyn
   await expect(page.locator('#preview-area > h2')).toHaveText('Second heading');
   await expect(input).toHaveValue(markdown);
   await expect(page.locator('#top-heading-level')).toBeDisabled();
+  await expect(page.locator('#remove-heading-bold')).toBeDisabled();
+  await expect(page.locator('#preview-area h1 strong')).toHaveText('heading');
 
   // Exercise the copy button and capture both clipboard formats without relying
   // on a system clipboard service inside the test container.
@@ -56,6 +60,15 @@ test('structure-only copies structure with full-width black table borders', asyn
       listItems: [...doc.querySelectorAll('li')].map(node => node.textContent),
       tableRows: [...doc.querySelectorAll('table')].map(table => table.rows.length),
       mergedCell: doc.querySelector('td[colspan="2"]')?.textContent,
+      headingBold: doc.querySelector('h1 strong')?.textContent,
+      paragraphBold: doc.querySelector('p strong')?.textContent,
+      paragraphItalic: doc.querySelector('p em')?.textContent,
+      strike: [doc.querySelector('del')?.textContent, doc.querySelector('del')?.style.textDecorationLine],
+      legacyStrikes: [...doc.querySelectorAll('s, strike')].map(node => node.textContent),
+      linkBold: doc.querySelector('a strong')?.textContent,
+      mergedBold: doc.querySelector('td[colspan="2"]')?.style.fontWeight,
+      mergedEmphasis: [doc.querySelector('td[colspan="2"] span')?.style.fontStyle,
+        doc.querySelector('td[colspan="2"] span')?.style.textDecorationLine],
       tableDefaults: [...doc.querySelectorAll('table')].map(table => ({
         width: table.style.width,
         widthAttribute: table.getAttribute('width'),
@@ -66,9 +79,10 @@ test('structure-only copies structure with full-width black table borders', asyn
       tableSourceStyles: [...doc.querySelectorAll('table, th, td')].filter(node =>
         node.style.backgroundColor || node.style.color || node.hasAttribute('bgcolor') ||
         node.hasAttribute('height') || node.hasAttribute('align')).length,
-      presentationAttributes: [...doc.querySelectorAll('[style], [class], [width], [height], [align], [bgcolor]')]
-        .filter(node => !node.matches('table, th, td')).length,
-      semanticFormatting: {\n        bold: doc.querySelectorAll('strong, b').length,\n        italic: doc.querySelectorAll('em, i').length,\n        strikethrough: doc.querySelectorAll('del, s, strike').length\n      },\n      presentationTags: doc.querySelectorAll('u, ins, mark, span, font, small, big, sub, sup').length,
+      presentationAttributes: [...doc.querySelectorAll('[class], [width], [height], [align], [bgcolor]')]
+        .filter(node => !node.matches('table[width]')).length,
+      unwantedStyles: [...doc.querySelectorAll('[style]')].filter(node =>
+        node.style.fontSize || node.style.color || node.style.backgroundColor || node.style.textAlign).length,
       bodyText: doc.body.textContent
     };
   });
@@ -78,14 +92,22 @@ test('structure-only copies structure with full-width black table borders', asyn
   expect(result.listItems).toEqual(['First item', 'Second item']);
   expect(result.tableRows).toEqual([2, 1]);
   expect(result.mergedCell).toBe('Merged');
+  expect(result.headingBold).toBe('heading');
+  expect(result.paragraphBold).toBe('bold');
+  expect(result.paragraphItalic).toBe('italic');
+  expect(result.strike).toEqual(['struck', 'line-through']);
+  expect(result.legacyStrikes).toEqual(['old', 'legacy']);
+  expect(result.linkBold).toBe('link');
+  expect(result.mergedBold).toBe('bold');
+  expect(result.mergedEmphasis).toEqual(['italic', 'line-through']);
   expect(result.tableDefaults).toEqual(Array(2).fill({
     width: '100%', widthAttribute: '100%', collapse: 'collapse', border: '1px solid rgb(0, 0, 0)'
   }));
   expect(result.cellBorders).toEqual(Array(5).fill('1px solid rgb(0, 0, 0)'));
   expect(result.tableSourceStyles).toBe(0);
   expect(result.presentationAttributes).toBe(0);
-  expect(result.semanticFormatting).toEqual({ bold: 1, italic: 1, strikethrough: 1 });\n  expect(result.presentationTags).toBe(0);
-  expect(result.bodyText).toContain('Paragraph with bold, italic, strikethrough and a link.');
+  expect(result.unwantedStyles).toBe(0);
+  expect(result.bodyText).toContain('Paragraph with bold, italic, struck and a link.');
   expect(result.text).toContain('First heading');
 });
 
@@ -103,6 +125,7 @@ test('structure-only profile persists and switching profiles restores their beha
   await profile.selectOption('sop');
   await expect(page.locator('#structure-only-hint')).toBeHidden();
   await expect(page.locator('#top-heading-level')).toBeEnabled();
+  await expect(page.locator('#remove-heading-bold')).toBeEnabled();
   await expect(page.locator('#preview-area h2')).toHaveText('Heading');
   const html = await page.evaluate(() => buildRichTextClipboardHtml(document.getElementById('preview-area')));
   expect(html).toMatch(/mso-pagination:\s*widow-orphan lines keep-with-next/);

@@ -1,5 +1,5 @@
 import { bindAppearance } from "./modules/editor/appearance.js";
-import { onLanguageChange, t } from "./modules/i18n.js?v=20261228-table";
+import { onLanguageChange, t } from "./modules/i18n.js?v=20261228-inline";
 import {
     loadInitialContent,
     loadTopHeadingLevel,
@@ -17,11 +17,11 @@ import {
     loadParagraphLineHeight,
     loadPreviewFont,
     MARKDOWN_CONTENT_KEY
-} from "./modules/editor/settings.js?v=20261228-structure";
+} from "./modules/editor/settings.js?v=20261228-inline";
 import { getEditorElements } from "./modules/editor/dom.js";
 import { createEditorSync } from "./modules/editor/preview-sync.js";
-import { bindEditorActions } from "./modules/editor/actions.js?v=20261228-table";
-import { bindMarkdownFileDrop } from "./modules/editor/drag-drop.js?v=20261228-structure";
+import { bindEditorActions } from "./modules/editor/actions.js?v=20261228-inline";
+import { bindMarkdownFileDrop } from "./modules/editor/drag-drop.js?v=20261228-inline";
 import { bindSopSettingsModal } from "./modules/editor/sop-settings-modal.js";
 import { bindRenderSettingsTabs } from "./modules/editor/render-settings-tabs.js";
 import { loadPasteCleanOptions } from "./modules/editor/paste-clean-settings.js";

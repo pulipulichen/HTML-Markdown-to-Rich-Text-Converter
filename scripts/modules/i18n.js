@@ -1,5 +1,5 @@
-import { EN_TRANSLATIONS } from "./i18n/en.js?v=20261228-table";
-import { ZH_TW_TRANSLATIONS } from "./i18n/zh-TW.js?v=20261228-table";
+import { EN_TRANSLATIONS } from "./i18n/en.js?v=20261228-inline";
+import { ZH_TW_TRANSLATIONS } from "./i18n/zh-TW.js?v=20261228-inline";
 
 const TRANSLATIONS = {
     en: EN_TRANSLATIONS,
